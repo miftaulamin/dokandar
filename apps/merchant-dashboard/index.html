@@ -458,8 +458,12 @@ function filteredProducts(){
 function prodCard(p){
   var st = stockOf(p);
   var off = p.compare > p.price ? Math.round((1 - p.price/p.compare) * 100) : 0;
+  var cover = p.img || (p.photos && p.photos.length && p.photos[0].indexOf('emoji:') !== 0 ? p.photos[0] : '');
+  var thumbInner = cover
+    ? '<img src="' + cover + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.outerHTML=\'<span style=&quot;font-size:42px&quot;>' + (p.emoji || '🛍️') + '</span>\'">'
+    : '<span style="font-size:42px">' + (p.emoji || '🛍️') + '</span>';
   return '<div class="prod-card">' +
-    '<div class="prod-thumb" style="background:' + p.bg + '"><span style="font-size:42px">' + p.emoji + '</span>' +
+    '<div class="prod-thumb" style="background:' + p.bg + '">' + thumbInner +
       (off ? '<span class="off">-' + off + '%</span>' : '') +
       '<span class="st st-' + st[0] + '">' + st[1] + '</span></div>' +
     '<div class="prod-body"><h3>' + p.name + '</h3>' +
