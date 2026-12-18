@@ -114,17 +114,12 @@
   .mobilebar { display: none; }
 
   @media (max-width: 900px) {
-    .sidebar { width: 208px; flex-basis: 208px; }
-    .hubpage .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  }
-  @media (max-width: 640px) {
     body { display: block; }
     .main { padding: 14px 14px 92px; }
     .hamburger { display: flex; }
     .toprow { margin-bottom: 14px; }
     .searchwrap { display: none; }
-    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 100; transform: translateX(-105%); transition: transform .22s ease; box-shadow: 0 0 40px rgba(16,24,40,.25); }
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 100; transform: translateX(-105%); transition: transform .22s ease; box-shadow: 0 0 40px rgba(16,24,40,.25); width: 256px; }
     .sidebar.open { transform: translateX(0); }
     .scrim { display: block; position: fixed; inset: 0; background: rgba(16,24,40,.45); z-index: 99; opacity: 0; pointer-events: none; transition: opacity .22s; }
     .scrim.show { opacity: 1; pointer-events: auto; }
