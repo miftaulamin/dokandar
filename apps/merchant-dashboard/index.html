@@ -141,6 +141,44 @@
   .pbtn.solid:hover { background: var(--brand-dark); }
   .pbtn.danger { border-color:#f0c9c4; color:#b42318; }
   .pbtn.danger:hover { background:#fef3f2; }
+  .ptable-wrap { background:#fff; border:1.5px solid var(--line); border-radius:13px; overflow-x:auto; }
+  .ptable { width:100%; border-collapse:collapse; font-size:13px; min-width:540px; }
+  .ptable th { background:#f8f9fc; text-align:left; padding:10px 10px; border-bottom:2px solid var(--line); font-size:11px; letter-spacing:.4px; color:#475467; white-space:nowrap; }
+  .ptable td { padding:8px 10px; border-bottom:1px solid #eef1f6; vertical-align:middle; }
+  .iact { width:29px; height:29px; border:1.5px solid var(--line); background:#fff; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#475467; padding:0; vertical-align:middle; }
+  .iact:hover { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
+  .iact.solid { background: var(--brand); border-color: var(--brand); color:#fff; }
+  .iact.solid:hover { background: var(--brand-dark); }
+  .iact svg { width:14px; height:14px; }
+  @media (max-width: 1180px) { .ptable .hide-sm { display:none; } }
+  .ptable tr:last-child td { border-bottom:0; }
+  .ptable tr:hover td { background:#fafaff; }
+  .ptable .pthumb { width:40px; height:40px; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:20px; flex:0 0 40px; position:relative; }
+  .ptable .pthumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .ptable th.sortable { cursor:pointer; user-select:none; }
+  .ptable th.sortable:hover { color: var(--brand-dark); background:#f3f1ff; }
+  .plink { background:none; border:0; padding:0; font:inherit; font-weight:700; font-size:13px; color:#101828; cursor:pointer; text-align:left; display:block; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .plink:hover { color: var(--brand-dark); text-decoration:underline; }
+  .psub { font-size:11px; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px; }
+  .stkdot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align:1px; }
+  .tr-sel td { background:#f7f5ff !important; }
+  .chip2 { font-size:10.5px; font-weight:700; padding:2.5px 9px; border-radius:9px; }
+  .chip2.pub { background:#e6f4ea; color:#137333; } .chip2.draft { background:#fef3e2; color:#b54708; }
+  .mini-act { border:1.5px solid var(--line); background:#fff; color:#344054; border-radius:7px; padding:4px 10px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .mini-act:hover { border-color: var(--brand); color: var(--brand-dark); }
+  .mini-act.solid { background: var(--brand); color:#fff; border-color: var(--brand); }
+  .viewtoggle { display:flex; border:1.5px solid var(--line); border-radius:9px; overflow:hidden; background:#fff; }
+  .viewtoggle button { border:0; background:#fff; padding:8px 11px; cursor:pointer; color:#667085; display:flex; align-items:center; }
+  .viewtoggle button.on { background: var(--brand); color:#fff; }
+  .viewtoggle svg { width:15px; height:15px; }
+  .pager { display:flex; gap:7px; align-items:center; justify-content:flex-end; margin-top:12px; font-size:12.5px; color:var(--muted); flex-wrap:wrap; }
+  .pgbtn { border:1.5px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; font-size:12.5px; font-weight:700; cursor:pointer; color:#344054; font-family:inherit; }
+  .pgbtn:hover:not(:disabled) { border-color: var(--brand); color: var(--brand-dark); }
+  .pgbtn:disabled { opacity:.45; cursor:default; }
+  .bulkbar { display:none; align-items:center; gap:9px; background:#101828; color:#fff; border-radius:10px; padding:9px 14px; margin-bottom:12px; font-size:13px; flex-wrap:wrap; }
+  .bulkbar.show { display:flex; }
+  .bulkbar button { background:#fff; color:#101828; border:0; border-radius:7px; padding:5px 12px; font-weight:700; font-size:12px; cursor:pointer; font-family:inherit; }
+  .bulkbar .bl { background:transparent; color:#fda29b; }
   .emptybox { background:#fff; border:1.5px dashed var(--brand-line); border-radius:13px; padding:34px 18px; text-align:center; color:var(--muted); }
   .emptybox b { color:#101828; display:block; margin-bottom:4px; font-size:15px; }
   .frow2 { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
@@ -180,6 +218,11 @@
     .hubpage .card .cic svg { width: 18px; height: 18px; }
     .cards { grid-template-columns: 1fr; }
     .prod-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; }
+    .ptable { min-width: 520px; }
+    .ptable .hide-sm { display: none; }
+    .ptable th, .ptable td { padding-left: 9px; padding-right: 9px; }
+    .plink, .psub { max-width: 170px; }
+    .pager { justify-content: flex-start; }
     .form-grid { grid-template-columns: 1fr; }
     .mini-card { max-width: none; }
     .hero-card { grid-template-columns: 1fr; padding: 18px; }
@@ -440,8 +483,26 @@ var PRODUCTS = [
   { id:4, emoji:"🌾", bg:"#fef9e7", name:"Premium Rice 5kg",   bn:"প্রিমিয়াম চাল",  brand:"GoldenHarvest",cat:"Groceries",    price:650,  compare:740,  stock:40, status:"published", desc:"Miniket premium rice, 5kg bag." },
   { id:5, emoji:"👟", bg:"#f4f0fa", name:"Canvas Sneakers",    bn:"ক্যানভাস জুতা",   brand:"WalkBD",       cat:"Fashion",      price:1150, compare:1450, stock:9,  status:"draft",     desc:"Blue canvas sneakers, sizes 40–44." },
   { id:6, emoji:"🫒", bg:"#eef7f3", name:"Olive Oil 500ml",    bn:"অলিভ অয়েল",      brand:"Mediterraneo", cat:"Groceries",    price:850,  compare:1050, stock:7,  status:"published", desc:"Extra virgin olive oil, imported." },
+  { id:7,  emoji:"🥻", bg:"#fdf2f8", name:"Jamdani Saree",        bn:"জামদানি শাড়ি",    brand:"Tangail Weaves", cat:"Women's Wear", price:3250, compare:4200, stock:6,  status:"published", desc:"Handwoven half-silk jamdani with blouse piece." },
+  { id:8,  emoji:"💄", bg:"#fdf0f5", name:"Matte Lipstick Set",   bn:"ম্যাট লিপস্টিক",   brand:"GlowLab",        cat:"Beauty",       price:620,  compare:850,  stock:23, status:"published", desc:"Set of 4 long-wear matte shades." },
+  { id:9,  emoji:"⌚", bg:"#eef2ff", name:"Smart Watch Fit 2",    bn:"স্মার্ট ওয়াচ",      brand:"SoundBD",        cat:"Gadgets",      price:2450, compare:3200, stock:5,  status:"published", desc:"AMOLED display, heart-rate, 7-day battery." },
+  { id:10, emoji:"🍯", bg:"#fff7e6", name:"Sundarban Honey 500g", bn:"সুন্দরবনের মধু",    brand:"GoldenHarvest",  cat:"Groceries",    price:780,  compare:950,  stock:18, status:"published", desc:"Raw natural honey collected from Sundarbans." },
+  { id:11, emoji:"🧢", bg:"#eef7ff", name:"Premium Cotton Cap",   bn:"প্রিমিয়াম ক্যাপ",   brand:"WalkBD",         cat:"Fashion",      price:450,  compare:600,  stock:30, status:"published", desc:"Adjustable unisex cap, breathable cotton." },
+  { id:12, emoji:"🍚", bg:"#fef9e7", name:"Chinigura Rice 5kg",   bn:"চিনিগুড়া চাল",     brand:"GoldenHarvest",  cat:"Groceries",    price:820,  compare:920,  stock:12, status:"published", desc:"Aromatic chinigura rice, 5kg bag." },
+  { id:13, emoji:"🥛", bg:"#f4f7fb", name:"Pure Cow Ghee 400g",   bn:"খাঁটি গাওয়া ঘি",    brand:"GoldenHarvest",  cat:"Groceries",    price:1250, compare:1400, stock:3,  status:"published", desc:"Slow-cooked deshi cow ghee, 400g jar." },
+  { id:14, emoji:"👕", bg:"#eef7f3", name:"Cotton Panjabi",       bn:"কটন পাঞ্জাবি",      brand:"Aarong-style",   cat:"Men's Wear",   price:1650, compare:2100, stock:11, status:"published", desc:"Premium cotton panjabi, festive collection." },
+  { id:15, emoji:"🩳", bg:"#f4f0fa", name:"Denim Slim Jeans",     bn:"ডেনিম জিন্স",       brand:"WalkBD",         cat:"Men's Wear",   price:1350, compare:1750, stock:8,  status:"draft",     desc:"Stretchable slim-fit denim, sizes 30–38." },
+  { id:16, emoji:"🧥", bg:"#fdf0e6", name:"Winter Hoodie",        bn:"উইন্টার হুডি",      brand:"WalkBD",         cat:"Fashion",      price:1450, compare:1900, stock:0,  status:"published", desc:"Fleece-lined hoodie, unisex fit." },
+  { id:17, emoji:"🧼", bg:"#eaf6ff", name:"Neem Face Wash",       bn:"নিম ফেস ওয়াশ",     brand:"GlowLab",        cat:"Beauty",       price:320,  compare:420,  stock:42, status:"published", desc:"Neem & tea-tree purifying face wash, 100ml." },
+  { id:18, emoji:"🎧", bg:"#eef7f3", name:"Gaming Headset X",     bn:"গেমিং হেডসেট",     brand:"SoundBD",        cat:"Gadgets",      price:1850, compare:2500, stock:7,  status:"published", desc:"7.1 surround sound with noise-cancelling mic." },
+  { id:19, emoji:"🔌", bg:"#fff7ed", name:"65W Fast Charger",     bn:"ফাস্ট চার্জার",     brand:"SoundBD",        cat:"Gadgets",      price:1100, compare:1450, stock:16, status:"published", desc:"GaN 65W dual-port charger, USB-C + USB-A." },
+  { id:20, emoji:"🍫", bg:"#f8f1ea", name:"Dark Chocolate Box",   bn:"ডার্ক চকলেট",      brand:"Mediterraneo",   cat:"Groceries",    price:550,  compare:700,  stock:25, status:"published", desc:"72% cocoa assorted dark chocolates, 12 pcs." },
+  { id:21, emoji:"🛋️", bg:"#f5f3ff", name:"Cotton Cushion Cover", bn:"কুশন কভার",        brand:"Tangail Weaves", cat:"Home & Living", price:380, compare:520,  stock:34, status:"published", desc:"Set of 2 woven cushion covers, 16×16 in." },
+  { id:22, emoji:"🫖", bg:"#fef6ee", name:"Ceramic Tea Mug",      bn:"চায়ের মগ",         brand:"HomeBazaar",     cat:"Home & Living", price:420, compare:560,  stock:13, status:"published", desc:"Hand-glazed 350ml ceramic mug." },
+  { id:23, emoji:"🧸", bg:"#fdf2f8", name:"Plush Teddy Bear",     bn:"টেডি বিয়ার",       brand:"KidsZone",       cat:"Kids",         price:690,  compare:900,  stock:4,  status:"published", desc:"Soft 45cm plush teddy, gift-ready." },
+  { id:24, emoji:"📚", bg:"#eef4ff", name:"Kids Story Book Set",  bn:"গল্পের বই",        brand:"KidsZone",       cat:"Kids",         price:520,  compare:650,  stock:20, status:"draft",     desc:"Illustrated Bangla & English bedtime stories, 6 books." },
 ];
-var pState = { q:"", cat:"All", status:"all" };
+var pState = { q:"", cat:"All", status:"all", view:"table", sort:"default", dir:"asc", page:1, per:10, sel:{} };
 function fmtTk(n){ return 'Tk ' + Number(n||0).toLocaleString('en-IN'); }
 function stockOf(p){ return p.stock <= 0 ? ['out','Out of stock'] : (p.stock <= 3 ? ['low','Low stock'] : ['in','In stock']); }
 function toast(msg){
@@ -455,43 +516,171 @@ function filteredProducts(){
     return hit && (pState.cat === 'All' || p.cat === pState.cat) && (pState.status === 'all' || p.status === pState.status);
   });
 }
+function escH(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function prodCover(p){ return p.img || (p.photos && p.photos.length && p.photos[0].indexOf('emoji:') !== 0 ? p.photos[0] : ''); }
 function prodCard(p){
   var st = stockOf(p);
   var off = p.compare > p.price ? Math.round((1 - p.price/p.compare) * 100) : 0;
-  var cover = p.img || (p.photos && p.photos.length && p.photos[0].indexOf('emoji:') !== 0 ? p.photos[0] : '');
-  var thumbInner = cover
-    ? '<img src="' + cover + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.outerHTML=\'<span style=&quot;font-size:42px&quot;>' + (p.emoji || '🛍️') + '</span>\'">'
-    : '<span style="font-size:42px">' + (p.emoji || '🛍️') + '</span>';
+  var cover = prodCover(p);
   return '<div class="prod-card">' +
-    '<div class="prod-thumb" style="background:' + p.bg + '">' + thumbInner +
+    '<div class="prod-thumb" style="background:' + (p.bg || '#f0edff') + '"><span>' + (p.emoji || '🛍️') + '</span>' +
+      (cover ? '<img src="' + cover + '" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' : '') +
       (off ? '<span class="off">-' + off + '%</span>' : '') +
       '<span class="st st-' + st[0] + '">' + st[1] + '</span></div>' +
-    '<div class="prod-body"><h3>' + p.name + '</h3>' +
-      '<div class="prod-meta">' + p.brand + ' · ' + p.cat + ' · ' + p.stock + ' in stock</div>' +
+    '<div class="prod-body"><h3>' + escH(p.name) + '</h3>' +
+      '<div class="prod-meta">' + escH(p.brand) + ' · ' + escH(p.cat) + ' · ' + p.stock + ' in stock</div>' +
       '<div class="prod-price">' + fmtTk(p.price) + (off ? '<s>' + fmtTk(p.compare) + '</s>' : '') + '</div></div>' +
     '<div class="prod-actions"><button class="pbtn" onclick="openProductForm(' + p.id + ')">Edit</button>' +
       '<button class="pbtn ' + (p.status==='published'?'':'solid') + '" onclick="togglePublish(' + p.id + ')">' + (p.status==='published' ? 'Unpublish' : 'Publish') + '</button></div></div>';
 }
+function sortedProducts(list){
+  var s = pState.sort, dir = pState.dir === 'desc' ? -1 : 1;
+  if (s === 'default') return list;
+  return list.slice().sort(function(a, b){
+    var av, bv;
+    if (s === 'name') { av = a.name.toLowerCase(); bv = b.name.toLowerCase(); }
+    else if (s === 'price') { av = a.price; bv = b.price; }
+    else if (s === 'stock') { av = a.stock; bv = b.stock; }
+    else if (s === 'status') { av = a.status; bv = b.status; }
+    else if (s === 'cat') { av = a.cat.toLowerCase(); bv = b.cat.toLowerCase(); }
+    else return 0;
+    return av < bv ? -dir : av > bv ? dir : 0;
+  });
+}
+function setSort(key){
+  if (pState.sort === key) pState.dir = pState.dir === 'asc' ? 'desc' : 'asc';
+  else { pState.sort = key; pState.dir = 'asc'; }
+  pState.page = 1; renderProductsList();
+}
+function setView(v){ pState.view = v; renderProductsList(); }
+function goPage(n){ pState.page = n; renderProductsList(); }
+function setPer(n){ pState.per = n; pState.page = 1; renderProductsList(); }
+function toggleSel(id, checked){ if (checked) pState.sel[id] = true; else delete pState.sel[id]; renderProductsList(); }
+function toggleSelAll(checked){
+  var start = (pState.page - 1) * pState.per;
+  sortedProducts(filteredProducts()).slice(start, start + pState.per).forEach(function(p){
+    if (checked) pState.sel[p.id] = true; else delete pState.sel[p.id];
+  });
+  renderProductsList();
+}
+function bulkClear(){ pState.sel = {}; renderProductsList(); }
+function bulkAction(act){
+  var ids = Object.keys(pState.sel).filter(function(k){ return pState.sel[k]; }).map(Number);
+  if (!ids.length) return;
+  if (act === 'delete') {
+    PRODUCTS = PRODUCTS.filter(function(p){ return ids.indexOf(p.id) === -1; });
+    toast(ids.length + ' product' + (ids.length > 1 ? 's' : '') + ' deleted');
+  } else {
+    PRODUCTS.forEach(function(p){ if (ids.indexOf(p.id) > -1) p.status = act === 'publish' ? 'published' : 'draft'; });
+    toast(ids.length + ' product' + (ids.length > 1 ? 's' : '') + (act === 'publish' ? ' published ✓' : ' moved to draft'));
+  }
+  pState.sel = {}; renderProductsList();
+}
+function pageNums(cur, total){
+  if (total <= 7) { var a = []; for (var i = 1; i <= total; i++) a.push(i); return a; }
+  var out = [1], lo = Math.max(2, cur - 1), hi = Math.min(total - 1, cur + 1);
+  if (lo > 2) out.push('…');
+  for (var j = lo; j <= hi; j++) out.push(j);
+  if (hi < total - 1) out.push('…');
+  out.push(total);
+  return out;
+}
+function sortTh(key, label, cls){
+  var on = pState.sort === key;
+  var arrow = on ? (pState.dir === 'asc' ? ' ▲' : ' ▼') : '';
+  return '<th class="sortable' + (cls ? ' ' + cls : '') + '" onclick="setSort(\'' + key + '\')" title="Sort by ' + label + '">' + label + '<span style="color:var(--brand)">' + arrow + '</span></th>';
+}
+function prodRow(p){
+  var st = stockOf(p);
+  var off = p.compare > p.price ? Math.round((1 - p.price/p.compare) * 100) : 0;
+  var cover = prodCover(p);
+  var sel = !!pState.sel[p.id];
+  var dotCol = st[0] === 'in' ? '#12805c' : st[0] === 'low' ? '#d97b2f' : '#98a2b3';
+  return '<tr' + (sel ? ' class="tr-sel"' : '') + '>' +
+    '<td><input type="checkbox" ' + (sel ? 'checked ' : '') + 'onchange="toggleSel(' + p.id + ',this.checked)" title="Select ' + escH(p.name) + '" style="width:15px;height:15px;accent-color:var(--brand);cursor:pointer"></td>' +
+    '<td><div style="display:flex;align-items:center;gap:10px">' +
+      '<span class="pthumb" style="background:' + (p.bg || '#f0edff') + '"><span>' + (p.emoji || '🛍️') + '</span>' + (cover ? '<img src="' + cover + '" alt="" onerror="this.remove()">' : '') + '</span>' +
+      '<div style="min-width:0"><button type="button" class="plink" onclick="openProductForm(' + p.id + ')" title="' + escH(p.name) + '">' + escH(p.name) + '</button>' +
+      '<div class="psub">' + escH(p.brand || '—') + (p.bn ? ' · ' + escH(p.bn) : '') + '</div></div></div></td>' +
+    '<td class="hide-sm" style="color:#475467;font-size:12.5px;white-space:nowrap">' + escH(p.cat) + '</td>' +
+    '<td style="white-space:nowrap"><b>' + fmtTk(p.price) + '</b>' + (off ? '<div style="font-size:11px;color:var(--faint)"><s>' + fmtTk(p.compare) + '</s> <span style="color:#e4572e;font-weight:700">-' + off + '%</span></div>' : '') + '</td>' +
+    '<td style="white-space:nowrap"><span class="stkdot" style="background:' + dotCol + '"></span>' + p.stock + '</td>' +
+    '<td><span class="chip2 ' + (p.status === 'published' ? 'pub' : 'draft') + '">' + (p.status === 'published' ? 'Published' : 'Draft') + '</span></td>' +
+    '<td style="white-space:nowrap"><button type="button" class="iact" onclick="openProductForm(' + p.id + ')" title="Edit product" aria-label="Edit ' + escH(p.name) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button> ' +
+      '<button type="button" class="iact' + (p.status === 'published' ? '' : ' solid') + '" onclick="togglePublish(' + p.id + ')" title="' + (p.status === 'published' ? 'Unpublish (move to draft)' : 'Publish to storefront') + '" aria-label="' + (p.status === 'published' ? 'Unpublish ' : 'Publish ') + escH(p.name) + '">' +
+      (p.status === 'published'
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>') +
+      '</button></td>' +
+  '</tr>';
+}
 function renderProductsList(){
   var cats = ['All'].concat([...new Set(PRODUCTS.map(p => p.cat))]);
-  var list = filteredProducts();
-  var grid = list.length ? list.map(prodCard).join('')
-    : '<div class="emptybox" style="grid-column:1/-1"><b>No products found</b>Try a different search — or add your first product.</div>';
+  var all = sortedProducts(filteredProducts());
+  var per = pState.per || 10;
+  var totalPages = Math.max(1, Math.ceil(all.length / per));
+  if (pState.page > totalPages) pState.page = totalPages;
+  if (pState.page < 1) pState.page = 1;
+  var start = (pState.page - 1) * per;
+  var items = all.slice(start, start + per);
+  var view = pState.view || 'table';
+  var selN = Object.keys(pState.sel).filter(function(k){ return pState.sel[k]; }).length;
+  var body;
+  if (!all.length) {
+    body = '<div class="emptybox"><b>No products found</b>' + (PRODUCTS.length ? 'Try a different search or filter.' : 'Add your first product to open your storefront.') + '</div>';
+  } else if (view === 'table') {
+    var allOn = items.length > 0 && items.every(function(p){ return pState.sel[p.id]; });
+    body = '<div class="ptable-wrap"><table class="ptable"><thead><tr>' +
+      '<th style="width:34px"><input type="checkbox" ' + (allOn ? 'checked ' : '') + 'onchange="toggleSelAll(this.checked)" title="Select all on this page" style="width:15px;height:15px;accent-color:var(--brand);cursor:pointer"></th>' +
+      sortTh('name', 'Product') + sortTh('cat', 'Category', 'hide-sm') + sortTh('price', 'Price') + sortTh('stock', 'Stock') + sortTh('status', 'Status') +
+      '<th>Actions</th></tr></thead><tbody>' + items.map(prodRow).join('') + '</tbody></table></div>';
+  } else {
+    body = '<div class="prod-grid">' + items.map(prodCard).join('') + '</div>';
+  }
+  var bulk = '<div class="bulkbar' + (selN && view === 'table' ? ' show' : '') + '">' +
+    '<span><b>' + selN + '</b> selected</span>' +
+    '<button type="button" onclick="bulkAction(\'publish\')">Publish</button>' +
+    '<button type="button" onclick="bulkAction(\'draft\')">Move to draft</button>' +
+    '<button type="button" onclick="bulkAction(\'delete\')">Delete</button>' +
+    '<button type="button" class="bl" onclick="bulkClear()">Clear</button></div>';
+  var pager = '';
+  if (all.length) {
+    var from = start + 1, to = Math.min(start + per, all.length);
+    var nums = totalPages > 1 ? pageNums(pState.page, totalPages).map(function(n){
+      return n === '…' ? '<span style="padding:0 2px">…</span>'
+        : '<button type="button" class="pgbtn" style="' + (n === pState.page ? 'background:var(--brand);color:#fff;border-color:var(--brand)' : '') + '" onclick="goPage(' + n + ')">' + n + '</button>';
+    }).join('') : '';
+    pager = '<div class="pager">' +
+      '<span style="margin-right:auto">Showing <b>' + from + '–' + to + '</b> of <b>' + all.length + '</b> product' + (all.length === 1 ? '' : 's') + '</span>' +
+      '<select class="p-sel" id="pper" title="Rows per page" style="padding:5px 8px;font-size:12px">' + [10, 25, 50, 100].map(function(n){ return '<option value="' + n + '"' + (n === per ? ' selected' : '') + '>' + n + ' / page</option>'; }).join('') + '</select>' +
+      '<button type="button" class="pgbtn" ' + (pState.page <= 1 ? 'disabled ' : '') + 'onclick="goPage(' + (pState.page - 1) + ')">← Prev</button>' + nums +
+      '<button type="button" class="pgbtn" ' + (pState.page >= totalPages ? 'disabled ' : '') + 'onclick="goPage(' + (pState.page + 1) + ')">Next →</button></div>';
+  }
   showPage('Shop Admin › Products', 'Products',
-    'Your catalogue — photos, prices and stock. Customers see exactly this on your storefront.',
+    'Your catalogue — ' + PRODUCTS.length + ' products. Search, filter, edit or bulk-publish in one place.',
     '<div class="p-tools">' +
       '<div class="p-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
         '<input id="pq" placeholder="Search products, brands…" value="' + pState.q.replace(/"/g,'&quot;') + '"></div>' +
-      '<select class="p-sel" id="pcat">' + cats.map(function(c){ return '<option' + (c===pState.cat?' selected':'') + '>' + c + '</option>'; }).join('') + '</select>' +
-      '<select class="p-sel" id="pstatus">' +
-        '<option value="all"' + (pState.status==='all'?' selected':'') + '>All statuses</option>' +
-        '<option value="published"' + (pState.status==='published'?' selected':'') + '>Published</option>' +
-        '<option value="draft"' + (pState.status==='draft'?' selected':'') + '>Draft</option></select>' +
+      '<select class="p-sel" id="pcat" title="Category">' + cats.map(function(c){ return '<option' + (c === pState.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+      '<select class="p-sel" id="pstatus" title="Status">' +
+        '<option value="all"' + (pState.status === 'all' ? ' selected' : '') + '>All statuses</option>' +
+        '<option value="published"' + (pState.status === 'published' ? ' selected' : '') + '>Published</option>' +
+        '<option value="draft"' + (pState.status === 'draft' ? ' selected' : '') + '>Draft</option></select>' +
+      '<div class="viewtoggle" title="View mode">' +
+        '<button type="button" class="' + (view === 'table' ? 'on' : '') + '" onclick="setView(\'table\')" title="Compact list (default)" aria-label="List view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
+        '<button type="button" class="' + (view === 'grid' ? 'on' : '') + '" onclick="setView(\'grid\')" title="Card grid" aria-label="Grid view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>' +
+      '</div>' +
       '<button class="btn-primary" onclick="openProductForm(null)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add product</button></div>' +
-    '<div class="prod-grid">' + grid + '</div>', 'products');
-  document.getElementById('pq').addEventListener('input', function(e){ pState.q = e.target.value; renderProductsList(); var el=document.getElementById('pq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
-  document.getElementById('pcat').addEventListener('change', function(e){ pState.cat = e.target.value; renderProductsList(); });
-  document.getElementById('pstatus').addEventListener('change', function(e){ pState.status = e.target.value; renderProductsList(); });
+    bulk + body + pager, 'products');
+  document.getElementById('pq').addEventListener('input', function(e){
+    pState.q = e.target.value; pState.page = 1; pState.sel = {};
+    renderProductsList();
+    var el = document.getElementById('pq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+  });
+  document.getElementById('pcat').addEventListener('change', function(e){ pState.cat = e.target.value; pState.page = 1; pState.sel = {}; renderProductsList(); });
+  document.getElementById('pstatus').addEventListener('change', function(e){ pState.status = e.target.value; pState.page = 1; pState.sel = {}; renderProductsList(); });
+  var pper = document.getElementById('pper');
+  if (pper) pper.addEventListener('change', function(e){ setPer(+e.target.value || 10); });
 }
 function togglePublish(id){
   var p = PRODUCTS.find(function(x){ return x.id === id; }); if (!p) return;
@@ -679,7 +868,7 @@ function openProductForm(id){
       (id ? '<button class="pbtn danger" style="flex:0 0 auto" onclick="deleteProduct(' + id + ')">Delete</button>' : '') +
       '<a class="backbtn" style="margin:0" href="#/products">← Back to products</a></div></div>' +
     '<div><div class="sec-label" style="margin-top:0">STOREFRONT PREVIEW</div><div id="preview"></div>' +
-    '<p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5;width:100%/' + '">Live preview — matches Anik\'s storefront card (price, discount badge, stock state, variant chips).</p></div></div>', 'products');
+    '<p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5;width:100%">Live preview — matches Anik\'s storefront card (price, discount badge, stock state, variant chips).</p></div></div>', 'products');
 
   window.addPresetPhoto = function(e){ state.photos.push('emoji:' + e); renderPhotos(); syncPreview(); };
   document.getElementById('f-name').addEventListener('input', function(){ if (!document.getElementById('f-slug').dataset.touched) document.getElementById('f-slug').value = slugify(this.value); syncPreview(); markErrs(); });
