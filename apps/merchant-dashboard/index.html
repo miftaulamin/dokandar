@@ -115,7 +115,7 @@
 
   @media (max-width: 900px) {
     .sidebar { width: 208px; flex-basis: 208px; }
-    .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hubpage .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   }
   @media (max-width: 640px) {
@@ -129,12 +129,13 @@
     .scrim { display: block; position: fixed; inset: 0; background: rgba(16,24,40,.45); z-index: 99; opacity: 0; pointer-events: none; transition: opacity .22s; }
     .scrim.show { opacity: 1; pointer-events: auto; }
     .navitem { padding: 11px 10px; font-size: 14px; }
-    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .card { padding: 13px; }
-    .card h3 { font-size: 13.5px; }
-    .card p { font-size: 11.5px; }
-    .card .cic { width: 34px; height: 34px; margin-bottom: 8px; }
-    .card .cic svg { width: 18px; height: 18px; }
+    .hubpage .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .hubpage .card { padding: 13px; }
+    .hubpage .card h3 { font-size: 13.5px; }
+    .hubpage .card p { font-size: 11.5px; }
+    .hubpage .card .cic { width: 34px; height: 34px; margin-bottom: 8px; }
+    .hubpage .card .cic svg { width: 18px; height: 18px; }
+    .cards { grid-template-columns: 1fr; }
     .hero-card { grid-template-columns: 1fr; padding: 18px; }
     .hero-thumbs { grid-template-columns: repeat(3, 1fr); }
     .placeholder { padding: 26px 14px; }
@@ -345,7 +346,7 @@ function render(){
   if (!sel) sel = ALL[0];
 
   if (sel.type === 'cards' && !parts[1]) {
-    var html = '';
+    var html = '<div class="hubpage">';
     if (sel.id === 'manage-shop') {
       var thumb = function(n, bg){
         return '<div class="thumb"><div class="bar"></div><div class="ph" style="background:' + bg + '"></div>' +
@@ -364,7 +365,7 @@ function render(){
     html += sel.sections.map(function(sec){
       return '<div class="sec-label">' + sec.label + '</div><div class="cards">' +
         sec.cards.map(function(c){ return cardHtml(c, sel.id); }).join('') + '</div>';
-    }).join('');
+    }).join('') + '</div>';
     showPage('Shop Admin › ' + sel.name, sel.name, sel.desc, html, sel.id);
     return;
   }
