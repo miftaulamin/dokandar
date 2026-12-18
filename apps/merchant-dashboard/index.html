@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Admin — Dokandar Merchant Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%233B1EFF' d='M22 14h30a32 32 0 0 1 0 64H38L22 14zm20 16 7.5 32H52a16 16 0 0 0 0-32H42z'/%3E%3Ccircle cx='38' cy='88' r='6' fill='%233B1EFF'/%3E%3Ccircle cx='66' cy='88' r='6' fill='%233B1EFF'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --brand:#3B1EFF; --brand-dark:#2A0FD6; --brand-soft:#F0EDFF; --brand-line:#DCD4FF;
+    --ink:#16202e; --muted:#667085; --faint:#98a2b3; --line:#e5e9f2; --bg:#f7f8fa;
+    --amber:#ff965a; --amber-ink:#7a3c0d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Plus Jakarta Sans", sans-serif; color: var(--ink); background: var(--bg); display: flex; min-height: 100vh; font-size: 14px; }
+  h1, h2, h3, .page-title, .brand .shopname, .card h3, .kpi .v { font-family: "Bricolage Grotesque", sans-serif; }
+  button { font-family: inherit; }
+  .sidebar { width: 256px; flex: 0 0 256px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 14px 16px 12px; border-bottom: 1px solid #eef1f6; }
+  .brand .logo { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex: 0 0 36px; }
+  .brand .logo svg { width: 36px; height: 36px; }
+  .brand .shopname { font-weight: 800; font-size: 15px; color: #101828; line-height: 1.15; letter-spacing: -.2px; }
+  .brand .plat { font-size: 10.5px; color: var(--faint); display: flex; align-items: center; gap: 5px; }
+  .brand .plat svg { width: 12px; height: 12px; color: var(--brand); }
+  .nav { flex: 1; overflow-y: auto; padding: 8px 10px 12px; }
+  .nav .grp { font-size: 11px; font-weight: 700; color: var(--faint); margin: 15px 8px 5px; letter-spacing: .3px; }
+  .navitem { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; font-size: 13.5px; color: #344054; cursor: pointer; margin-bottom: 1px; border: 1.5px solid transparent; text-decoration: none; }
+  .navitem:hover { background: var(--brand-soft); }
+  .navitem.active { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-dark); font-weight: 700; }
+  .navitem .ic { width: 20px; height: 20px; flex: 0 0 20px; display: flex; align-items: center; justify-content: center; color: #475467; }
+  .navitem .ic svg { width: 18px; height: 18px; }
+  .navitem.active .ic { color: var(--brand); }
+  .navitem .lbl { flex: 1; }
+  .badge { font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 8px; color: #fff; background: var(--brand); }
+  .badge.paid { background: #FFC24B; color: #7A4A00; }
+  .badge.p2 { background: #E4E7EC; color: #667085; }
+  .upgrade { margin: 10px; padding: 13px; border: 1.5px solid var(--brand-line); border-radius: 12px; background: var(--brand-soft); }
+  .upgrade b { font-size: 12.5px; color: #2a0fd6; }
+  .upgrade p { font-size: 11px; color: var(--muted); margin: 3px 0 10px; line-height: 1.45; }
+  .upgrade button { width: 100%; background: var(--brand); color: #fff; border: 0; border-radius: 8px; padding: 9px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+  .upgrade button:hover { background: var(--brand-dark); }
+
+  .main { flex: 1; min-width: 0; padding: 18px 28px 44px; }
+  .toprow { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  .searchwrap { flex: 0 0 360px; position: relative; }
+  .search { background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 7px 7px 13px; display: flex; gap: 8px; align-items: center; transition: border-color .15s, box-shadow .15s; }
+  .search:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .search svg { width: 15px; height: 15px; flex: 0 0 15px; color: var(--faint); }
+  .search input { border: 0; outline: 0; flex: 1; font: inherit; font-size: 13px; color: var(--ink); background: transparent; min-width: 0; }
+  .search input::placeholder { color: var(--faint); }
+  .kbd { font-size: 10px; font-weight: 700; color: var(--muted); background: #f2f4f7; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 2px 6px; flex: 0 0 auto; }
+  .results { position: absolute; top: calc(100% + 7px); left: 0; right: 0; background: #fff; border: 1.5px solid var(--brand-line); border-radius: 12px; box-shadow: 0 14px 34px rgba(16,24,40,.14); overflow: hidden; display: none; z-index: 50; max-height: 340px; overflow-y: auto; }
+  .results.show { display: block; }
+  .res-item { display: flex; align-items: center; gap: 10px; padding: 9px 13px; cursor: pointer; font-size: 13px; color: #344054; text-decoration: none; }
+  .res-item:hover, .res-item.sel { background: var(--brand-soft); }
+  .res-item .ic { width: 19px; height: 19px; color: var(--brand); display: flex; align-items: center; justify-content: center; flex: 0 0 19px; }
+  .res-item .ic svg { width: 17px; height: 17px; }
+  .res-item .where { margin-left: auto; font-size: 10.5px; color: var(--faint); flex: 0 0 auto; }
+  .res-item .where b { color: var(--brand-dark); font-weight: 700; }
+  .res-empty { padding: 14px; font-size: 12.5px; color: var(--muted); text-align: center; }
+  .toprow .sp { flex: 1; }
+  .bell { position: relative; cursor: pointer; background: #fff; border: 1.5px solid var(--line); width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #475467; }
+  .bell svg { width: 17px; height: 17px; }
+  .bell::after { content: "3"; position: absolute; top: -4px; right: -3px; background: #d92d20; color: #fff; font-size: 9.5px; font-weight: 800; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; cursor: pointer; font-size: 14px; }
+
+  .crumb { font-size: 12px; color: var(--faint); margin-bottom: 4px; }
+  .page-title { font-size: 24px; font-weight: 800; color: #101828; letter-spacing: -.3px; }
+  .page-desc { font-size: 13.5px; color: var(--muted); margin: 4px 0 18px; }
+
+  .sec-label { font-size: 12px; font-weight: 800; letter-spacing: .5px; color: var(--brand-dark); margin: 24px 0 10px; }
+  .hero-card { background: linear-gradient(135deg, #fff 0%, #F0EDFF 100%); border: 2px solid var(--brand); border-radius: 16px; padding: 24px; display: grid; grid-template-columns: 1.1fr 1.6fr; gap: 26px; cursor: pointer; text-decoration: none; color: inherit; box-shadow: 0 6px 24px rgba(59,30,255,.10); }
+  .hero-card:hover { box-shadow: 0 10px 30px rgba(59,30,255,.18); }
+  .hero-card .cic { width: 52px; height: 52px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: var(--brand); color: #fff; margin-bottom: 13px; }
+  .hero-card .cic svg { width: 27px; height: 27px; }
+  .hero-card h3 { font-size: 21px; margin-bottom: 7px; color: #101828; font-family: "Bricolage Grotesque", sans-serif; }
+  .hero-card p { font-size: 13.5px; color: var(--muted); line-height: 1.55; margin-bottom: 14px; }
+  .hero-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .thumb { border: 1.5px solid #d8d2f5; border-radius: 10px; overflow: hidden; background: #fff; }
+  .thumb .bar { height: 9px; background: var(--brand-line); }
+  .thumb .ph { height: 58px; }
+  .thumb .rows { padding: 7px 9px; }
+  .thumb .rows i { display: block; height: 6px; border-radius: 3px; background: #e6e2f8; margin-bottom: 5px; }
+  .thumb .rows i:last-child { margin-bottom: 0; }
+  .thumb .tname { font-size: 11px; font-weight: 800; color: #2a0fd6; padding: 7px 9px 9px; text-align: center; }
+  @media (max-width: 1000px) { .hero-card { grid-template-columns: 1fr; } }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(262px, 1fr)); gap: 14px; }
+  .card { background: #fff; border: 1.5px solid var(--line); border-radius: 13px; padding: 18px; cursor: pointer; transition: box-shadow .15s, border-color .15s, transform .15s; position: relative; display: block; text-decoration: none; color: inherit; }
+  .card:hover { border-color: var(--brand); box-shadow: 0 4px 18px rgba(59,30,255,.12); transform: translateY(-1px); }
+  .card .cic { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 11px; background: var(--brand-soft); color: var(--brand); }
+  .card .cic svg { width: 21px; height: 21px; }
+  .card h3 { font-size: 15px; margin-bottom: 5px; color: #101828; }
+  .card p { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .card .cbadge { position: absolute; top: 12px; right: 12px; font-size: 9px; font-weight: 800; padding: 2.5px 8px; border-radius: 8px; color: #fff; }
+  .cbadge.new { background: var(--brand); } .cbadge.paid { background: #FFC24B; color: #7A4A00; } .cbadge.p2 { background: #E4E7EC; color: #667085; }
+
+  .placeholder { background: #fff; border: 1.5px dashed var(--brand-line); border-radius: 13px; padding: 42px 20px; text-align: center; color: var(--muted); }
+  .placeholder .big { color: var(--brand); margin-bottom: 10px; display: flex; justify-content: center; }
+  .placeholder .big svg { width: 42px; height: 42px; }
+  .placeholder b { color: #101828; font-size: 16px; }
+  .placeholder p { font-size: 13px; margin-top: 5px; }
+  .placeholder .subs { margin-top: 15px; font-size: 12.5px; }
+  .placeholder .subs span { display: inline-block; background: var(--brand-soft); border: 1px solid var(--brand-line); color: #2a0fd6; border-radius: 12px; padding: 3px 11px; margin: 2px; }
+  .backbtn { display: inline-block; margin-top: 16px; border: 1.5px solid var(--brand); color: var(--brand-dark); background: #fff; border-radius: 8px; padding: 7px 16px; font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: none; }
+  .backbtn:hover { background: var(--brand-soft); }
+  .urlnote { margin-top: 12px; font-size: 11px; color: var(--faint); font-family: Consolas, monospace; }
+
+  @media (max-width: 900px) { .sidebar { width: 208px; flex-basis: 208px; } .search { display: none; } }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 100 100" aria-label="Dokandar logo">
+        <path fill="#3B1EFF" d="M22 14h30a32 32 0 0 1 0 64H38L22 14zm20 16 7.5 32H52a16 16 0 0 0 0-32H42z"/>
+        <circle cx="38" cy="88" r="6" fill="#3B1EFF"/>
+        <circle cx="66" cy="88" r="6" fill="#3B1EFF"/>
+      </svg>
+    </div>
+    <div>
+      <div class="shopname">FreshBazaar</div>
+      <div class="plat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>on Dokandar</div>
+    </div>
+  </div>
+  <nav class="nav" id="nav"></nav>
+  <div class="upgrade"><b>Go Pro</b><p>Unlock custom domain, staff accounts &amp; full reports.</p><button>Upgrade plan</button></div>
+</aside>
+
+<main class="main">
+  <div class="toprow">
+    <div class="searchwrap">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="text" placeholder="Quick search features…" autocomplete="off" spellcheck="false">
+        <span class="kbd">Ctrl K</span>
+      </div>
+      <div class="results" id="results"></div>
+    </div>
+    <div class="sp"></div>
+    <div class="bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></div>
+    <div class="avatar">O</div>
+  </div>
+  <div class="crumb" id="crumb"></div>
+  <div class="page-title" id="title"></div>
+  <div class="page-desc" id="desc"></div>
+  <div id="content"></div>
+  <div class="urlnote" id="urlnote"></div>
+</main>
+
+<script>
+// ---------- Icons (inline SVG) ----------
+function icon(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
+var I = {
+  grid:  icon('<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'),
+  cart:  icon('<circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.5a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/>'),
+  tag:   icon('<path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7.5" cy="7.5" r="1.4"/>'),
+  list:  icon('<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/>'),
+  layers:icon('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),
+  users: icon('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 15c2.4.3 4 1.7 4.6 4.4"/>'),
+  star:  icon('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.8 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>'),
+  zap:   icon('<path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5z"/>'),
+  store: icon('<path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"/><path d="M3 6.5L4.5 3h15L21 6.5a2.8 2.8 0 0 1-5.6 0 2.8 2.8 0 0 1-5.6 0 2.8 2.8 0 0 1-5.6 0A2.8 2.8 0 0 1 3 6.5z"/><path d="M9.5 20v-5h5v5"/>'),
+  user:  icon('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.2 7.5-5.2s6.3 1.6 7.5 5.2"/>'),
+  chart: icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  scroll:icon('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h6M9 15h6M9 7h3"/>'),
+  palette:icon('<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.1" fill="currentColor"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="10" r="1.1" fill="currentColor"/><path d="M12 21c4.5 0 8-3.4 8-8"/>'),
+  image: icon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>'),
+  mega:  icon('<path d="M3 11l14-6v14L3 13z"/><path d="M7 13v5a2 2 0 0 0 4 0v-4"/>'),
+  ticket:icon('<path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2.5 2.5 0 0 0 0 5v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2.5 2.5 0 0 0 0-5z"/><path d="M13 5v14" stroke-dasharray="2.5 2.5"/>'),
+  clock: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
+  layout:icon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>'),
+  box:   icon('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'),
+  share: icon('<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4"/>'),
+  target:icon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'),
+  mail:  icon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
+  link:  icon('<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/>'),
+  file:  icon('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/>'),
+  truck: icon('<path d="M2 7h11v9H2z"/><path d="M13 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>'),
+  bank:  icon('<path d="M3 9l9-5 9 5"/><path d="M5 9v10M9.5 9v10M14.5 9v10M19 9v10"/><path d="M3 21h18"/>'),
+  shield:icon('<path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
+  pin:   icon('<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>'),
+  printer:icon('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>')
+};
+
+/* ===== Sidebar structure (our own sections, flat — no tree) =====
+   type "page": direct page (subs listed as chips on its placeholder).
+   type "cards": page grouped into labelled card sections. */
+var NAV = [
+  { group: null, items: [
+    { id:"overview",   icon:"grid",  name:"Overview",   type:"page", desc:"Home base — sales today, orders to confirm, low stock and what the courier still owes you.", subs:["Today's sales","Pending confirmations","Low stock alerts","Courier owes you","Visitors","Setup checklist"] },
+    { id:"orders",     icon:"cart",  name:"Orders",     type:"page", badge:"140", desc:"Every order in one pipeline — confirm, pack, ship, deliver. Nothing slips through chats anymore.", subs:["All orders","Pending COD approval","Fraud flags on order","To ship","Delivered","Returned / Cancelled","Print slip"] },
+    { id:"products",   icon:"tag",   name:"Products",   type:"page", desc:"Your catalogue — photos, prices and size/colour variants, each selling separately.", subs:["Product list","Add product","Variants","Draft / Published"] },
+    { id:"categories", icon:"list",  name:"Categories", type:"page", desc:"Shop sections and brands so customers find things in seconds.", subs:["Category list","Add category","Brands","Collections","Reorder"] },
+    { id:"stock",      icon:"layers",name:"Stock",      type:"page", desc:"One true stock count — held when an order is confirmed, deducted when shipped.", subs:["Stock ledger","Held on confirm","Low-stock alerts","Adjustments"] },
+    { id:"import",     icon:"box",   name:"Import",     type:"page", desc:"Upload a sheet — hundreds of products with photos in minutes, preview before publish.", subs:["Upload sheet / CSV","Preview rows","Map columns","Fix errors"] },
+    { id:"customers",  icon:"users", name:"Customers",  type:"page", desc:"Every buyer by phone number — history, saved addresses and refusal flags.", subs:["Customer list","Order history","Saved addresses","Refusal & fraud flags","Block number","Message customer"] },
+    { id:"reviews",    icon:"star",  name:"Reviews",    type:"page", desc:"Real customer ratings and photos — you approve before they appear.", subs:["Pending approval","Approved","Reply to review"] },
+  ]},
+  { group: "Shop & Growth", items: [
+    { id:"manage-shop", icon:"store", name:"My Website & Growth", type:"cards",
+      desc:"Set up and customize your shop to ensure a smooth and efficient experience.",
+      sections: [
+        { label: "WEBSITE SETUP", cards: [
+          { slug:"shop-settings", icon:"store",   name:"Shop Settings",  desc:"General shop information — name, contact, WhatsApp and address customers see.", subs:["Shop name & logo","Contact & WhatsApp","Address"] },
+          { slug:"shop-domain",   icon:"link",    name:"Shop Domain",    paid:true, desc:"Connect your own domain (e.g. myshop.com) with free SSL — paid feature.", subs:["Add domain","DNS verify","SSL certificate"] },
+          { slug:"shop-policy",   icon:"file",    name:"Shop Policy",    desc:"Delivery, return and refund policies — ready-made Bangla/English templates.", subs:["Delivery policy","Return policy","FAQ"] },
+          { slug:"hero",          icon:"image",   name:"Homepage Hero",  desc:"The big banner customers see first — photo, headline and button.", subs:["Banner images","Headline & button","Button link"] },
+          { slug:"announcement",  icon:"mega",    name:"Announcement & Popup", desc:"Sale strip on top of every page plus a one-time offer popup for Eid and discounts.", subs:["Announcement bar","Offer popup","Schedule"] },
+        ]},
+        { label: "DELIVERY & PAYMENTS", cards: [
+          { slug:"delivery",      icon:"pin",     name:"Delivery Charges", desc:"Set charges by area once — checkout calculates automatically, COD total stays exact.", subs:["Inside Dhaka","Outside Dhaka","Per-district rates","Free shipping over"] },
+          { slug:"couriers",      icon:"truck",   name:"Delivery Support", badge:"New", desc:"Connect your own Steadfast / Pathao / RedX account — book, track and settle from the order.", subs:["Connect account","Test connection","Book parcel","Live tracking","Settlements owed"] },
+          { slug:"payments",      icon:"bank",    name:"Payment Gateway", badge:"P2", desc:"Advance payments via your own bKash/Nagad numbers with TrxID verification. Online gateways in Phase 2.", subs:["bKash / Nagad recipients","Advance verify queue","TrxID proofs","Gateway (Phase 2)"] },
+          { slug:"print",         icon:"printer", name:"Print Slip", desc:"Parcel slips and invoices for rider handoff — A4 or thermal printer.", subs:["Slip preview","Printer settings","Bulk print"] },
+        ]},
+        { label: "CUSTOMERS", cards: [
+          { slug:"customers-acct",icon:"user",    name:"Customer Accounts", desc:"Decide how customers check out — guest only, optional account, or account required. Fraud flags live on each order & customer.", subs:["Guest checkout","Optional account","Phone login"] },
+        ]},
+        { label: "COMMUNICATION & DISCOVERY", cards: [
+          { slug:"sms",           icon:"mail",    name:"SMS Support", desc:"Automatic confirmation and delivery SMS so customers stop calling you.", subs:["Confirmation template","Out-for-delivery SMS","SMS balance"] },
+          { slug:"social",        icon:"share",   name:"Social Links", desc:"Connect Facebook, Instagram and TikTok — share buttons on every product.", subs:["Facebook / Instagram","TikTok","Share buttons"] },
+          { slug:"seo",           icon:"target",  name:"SEO & Marketing", badge:"P2", desc:"Facebook Pixel, TikTok Pixel and Google tools — see which ad brought the order. [Phase 2]", subs:["Facebook Pixel","TikTok Pixel","Order attribution"] },
+          { slug:"landing",       icon:"layout",  name:"Landing Pages", badge:"P2", desc:"One-product ad pages with the COD form built in — made for Facebook ads. [Phase 2]", subs:["Page list","Attach product","Copy ad link"] },
+        ]},
+      ]},
+    { id:"offers", icon:"zap", name:"Offer Creator", type:"cards",
+      desc:"Create offers customers love — free delivery, discounts, flash sales and bundles, all in one place.",
+      sections: [
+        { label: "OFFERS", cards: [
+          { slug:"free-delivery", icon:"truck",  name:"Free Delivery Offer", desc:"Free delivery on orders over Tk 1,000 — the offer your customers see first. Set threshold & zones.", subs:["Free over Tk ___","Inside Dhaka","Outside Dhaka","Active days"] },
+          { slug:"promo",         icon:"ticket", name:"Promo Codes", desc:"Discount codes with expiry, minimum order and usage limits (e.g. EID40, FIRST100).", subs:["Code list","Discount rules","Usage count"] },
+          { slug:"flash",         icon:"zap",    name:"Flash Sale", badge:"P2", desc:"Countdown sale strip that creates urgency to order now. [Phase 2]", subs:["Sale strip","Countdown ends","Included products"] },
+          { slug:"combo",         icon:"box",    name:"Combo & Bundles", badge:"P2", desc:"'Any 3 for Tk 999' packs — customer picks size/colour themselves. [Phase 2]", subs:["Bundle list","Pick-variant rules","Bundle price"] },
+          { slug:"discount",      icon:"tag",    name:"Product Discounts", badge:"P2", desc:"Per-product or category discount % — strikethrough price on the storefront. [Phase 2]", subs:["Apply to products","Discount %","Schedule"] },
+          { slug:"popup-offer",   icon:"mega",   name:"Offer Popup", desc:"One-time offer popup (Eid, first-order) — the popup customers see on site open.", subs:["Popup image","Show once per visitor","Schedule"] },
+        ]},
+        { label: "RECOVER SALES", cards: [
+          { slug:"abandoned",     icon:"cart",   name:"Abandoned Cart", badge:"P2", desc:"Recover lost sales — call or WhatsApp shoppers who left items in their cart. [Phase 2]", subs:["Left carts list","Call / WhatsApp","Auto reminder"] },
+        ]},
+      ]},
+  ]},
+  { group: "Shop System", items: [
+    { id:"team",     icon:"user",   name:"Team",        type:"page", badge:"Paid", paid:true, desc:"Add helpers (staff) with limited screens. Keys and money settings stay Owner-only.", subs:["Staff list","Invite staff","Owner account"] },
+    { id:"plan",     icon:"chart",  name:"Plan & Usage", type:"page", desc:"Your subscription at a glance — upgrade before limits stop your selling day.", subs:["Current plan","Usage","Billing & invoices"] },
+    { id:"activity", icon:"scroll", name:"Activity",     type:"page", badge:"Paid", paid:true, desc:"Who changed what and when — prices, design publishes, order actions.", subs:["Change log","Filter by person","Price changes"] },
+  ]},
+];
+
+/* ===== Build flat sidebar ===== */
+var navEl = document.getElementById('nav');
+var ALL = [];
+NAV.forEach(function(gr){
+  if (gr.group) { var h = document.createElement('div'); h.className = 'grp'; h.textContent = gr.group; navEl.appendChild(h); }
+  gr.items.forEach(function(it){
+    ALL.push(it);
+    var a = document.createElement('a');
+    a.className = 'navitem'; a.dataset.id = it.id; a.href = '#/' + it.id;
+    var badge = it.badge === 'Paid' ? '<span class="badge paid">Paid</span>' : (it.badge ? '<span class="badge">' + it.badge + '</span>' : '');
+    a.innerHTML = '<span class="ic">' + I[it.icon] + '</span><span class="lbl">' + it.name + '</span>' + badge;
+    navEl.appendChild(a);
+  });
+});
+
+/* Design hero card (rendered full-width at top of My Website & Growth only) */
+var DESIGN_HERO = { slug:"design", icon:"palette", name:"Design",
+  desc:"Pick 1 of 3 designs and make it yours — logo, colours and fonts. Preview on your phone, publish when happy. Rollback anytime.",
+  subs:["Template picker (3)","Logo & colours","Fonts","Section order","Draft / Preview / Publish"] };
+
+/* ===== Routing (hash = URL) ===== */
+function setActive(id){
+  document.querySelectorAll('.navitem').forEach(function(n){ n.classList.toggle('active', n.dataset.id === id); });
+}
+function showPage(crumb, title, desc, html, activeId){
+  document.getElementById('crumb').textContent = crumb;
+  document.getElementById('title').textContent = title;
+  document.getElementById('desc').textContent = desc;
+  document.getElementById('content').innerHTML = html;
+  document.getElementById('urlnote').textContent = 'URL: ' + location.pathname + location.hash;
+  if (activeId) setActive(activeId);
+}
+function placeholder(iconKey, title, line, subs, backHash, backLabel){
+  var chips = subs && subs.length ? '<div class="subs">' + subs.map(function(s){ return '<span>' + s + '</span>'; }).join('') + '</div>' : '';
+  var back = backHash ? '<br><a class="backbtn" href="' + backHash + '">← ' + backLabel + '</a>' : '';
+  return '<div class="placeholder"><div class="big">' + I[iconKey] + '</div><b>' + title + '</b><p>' + line + '</p>' + chips + back + '</div>';
+}
+function cardHtml(c, parentId){
+  var b = c.badge === 'P2' ? '<span class="cbadge p2">PHASE 2</span>'
+        : c.badge === 'New' ? '<span class="cbadge new">New</span>'
+        : c.paid ? '<span class="cbadge paid">PAID</span>' : '';
+  return '<a class="card" href="#/' + parentId + '/' + c.slug + '">' + b +
+    '<div class="cic">' + I[c.icon] + '</div><h3>' + c.name + '</h3><p>' + c.desc + '</p></a>';
+}
+function render(){
+  var parts = (location.hash || '#/overview').replace(/^#\//,'').split('/');
+  var head = parts[0] || 'overview';
+  var sel = null; ALL.forEach(function(x){ if (x.id === head) sel = x; });
+  if (!sel) sel = ALL[0];
+
+  if (sel.type === 'cards' && !parts[1]) {
+    var html = '';
+    if (sel.id === 'manage-shop') {
+      var thumb = function(n, bg){
+        return '<div class="thumb"><div class="bar"></div><div class="ph" style="background:' + bg + '"></div>' +
+          '<div class="rows"><i style="width:72%"></i><i style="width:48%"></i><i style="width:60%"></i></div>' +
+          '<div class="tname">' + n + '</div></div>';
+      };
+      html += '<a class="hero-card" href="#/manage-shop/design">' +
+        '<div><div class="cic">' + I[DESIGN_HERO.icon] + '</div><h3>' + DESIGN_HERO.name + '</h3><p>' + DESIGN_HERO.desc + '</p>' +
+        '<span class="backbtn" style="margin-top:0">Customize design →</span></div>' +
+        '<div class="hero-thumbs">' +
+          thumb('Minimal', 'linear-gradient(135deg,#f5f3ff,#e9e4ff)') +
+          thumb('Bold Sale', 'linear-gradient(135deg,#ffb03a,#ff7a3d)') +
+          thumb('Classic Shop', 'linear-gradient(135deg,#dbeafe,#bfdbfe)') +
+        '</div></a>';
+    }
+    html += sel.sections.map(function(sec){
+      return '<div class="sec-label">' + sec.label + '</div><div class="cards">' +
+        sec.cards.map(function(c){ return cardHtml(c, sel.id); }).join('') + '</div>';
+    }).join('');
+    showPage('Shop Admin › ' + sel.name, sel.name, sel.desc, html, sel.id);
+    return;
+  }
+  if (sel.type === 'cards' && parts[1]) {
+    var card = null;
+    sel.sections.forEach(function(sec){ sec.cards.forEach(function(c){ if (c.slug === parts[1]) card = c; }); });
+    if (!card && parts[1] === DESIGN_HERO.slug) card = DESIGN_HERO;
+    if (card) {
+      showPage('Shop Admin › ' + sel.name + ' › ' + card.name, card.name, card.desc,
+        placeholder(card.icon, card.name, 'This screen design comes next — includes:', card.subs, '#/' + sel.id, 'Back to ' + sel.name),
+        sel.id);
+      return;
+    }
+  }
+  showPage('Shop Admin › ' + sel.name, sel.name, sel.desc,
+    placeholder(sel.icon, sel.name, 'This screen design comes next — includes:', sel.subs, null, ''), sel.id);
+}
+window.addEventListener('hashchange', render);
+if (!location.hash) location.hash = '#/overview';
+render();
+
+/* ===== Quick feature search (Ctrl+K) ===== */
+var INDEX = [];
+ALL.forEach(function(it){
+  INDEX.push({ name: it.name, icon: it.icon, where: it.group || 'Main', href: '#/' + it.id });
+  (it.subs || []).forEach(function(s){ INDEX.push({ name: s, icon: it.icon, where: it.name, href: '#/' + it.id }); });
+  if (it.type === 'cards') it.sections.forEach(function(sec){
+    sec.cards.forEach(function(c){
+      INDEX.push({ name: c.name, icon: c.icon, where: it.name, href: '#/' + it.id + '/' + c.slug });
+      (c.subs || []).forEach(function(s){ INDEX.push({ name: s, icon: c.icon, where: c.name, href: '#/' + it.id + '/' + c.slug }); });
+    });
+  });
+});
+INDEX.push({ name: DESIGN_HERO.name, icon: DESIGN_HERO.icon, where: 'My Website & Growth', href: '#/manage-shop/design' });
+
+var qEl = document.getElementById('q'), resEl = document.getElementById('results'), selIdx = -1, cur = [];
+function closeRes(){ resEl.classList.remove('show'); selIdx = -1; }
+function renderRes(list){
+  cur = list; selIdx = list.length ? 0 : -1;
+  if (!list.length) { resEl.innerHTML = '<div class="res-empty">No feature found — try "order", "delivery", "design"…</div>'; }
+  else resEl.innerHTML = list.map(function(r, i){
+    return '<a class="res-item' + (i===0?' sel':'') + '" href="' + r.href + '" data-i="' + i + '">' +
+      '<span class="ic">' + I[r.icon] + '</span><span>' + r.name + '</span><span class="where">in <b>' + r.where + '</b></span></a>';
+  }).join('');
+  resEl.classList.add('show');
+  resEl.querySelectorAll('.res-item').forEach(function(a){
+    a.addEventListener('mouseenter', function(){
+      selIdx = +a.dataset.i;
+      resEl.querySelectorAll('.res-item').forEach(function(x){ x.classList.toggle('sel', +x.dataset.i === selIdx); });
+    });
+  });
+}
+function doSearch(q){
+  q = q.trim().toLowerCase();
+  if (!q) { closeRes(); return; }
+  var hits = INDEX.filter(function(r){ return r.name.toLowerCase().indexOf(q) > -1; })
+    .sort(function(a,b){ return (a.name.toLowerCase().indexOf(q) - b.name.toLowerCase().indexOf(q)) || (a.name.length - b.name.length); });
+  renderRes(hits.slice(0, 9));
+}
+qEl.addEventListener('input', function(){ doSearch(qEl.value); });
+qEl.addEventListener('keydown', function(e){
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); if (!cur.length) return;
+    selIdx = e.key === 'ArrowDown' ? Math.min(selIdx + 1, cur.length - 1) : Math.max(selIdx - 1, 0);
+    resEl.querySelectorAll('.res-item').forEach(function(x){ x.classList.toggle('sel', +x.dataset.i === selIdx); });
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (selIdx >= 0 && cur[selIdx]) { location.hash = cur[selIdx].href; qEl.value = ''; closeRes(); qEl.blur(); }
+  } else if (e.key === 'Escape') { closeRes(); qEl.blur(); }
+});
+resEl.addEventListener('click', function(){ qEl.value = ''; closeRes(); });
+document.addEventListener('click', function(e){ if (!e.target.closest('.searchwrap')) closeRes(); });
+document.addEventListener('keydown', function(e){
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); qEl.focus(); qEl.select(); }
+});
+</script>
+</body>
+</html>
