@@ -533,7 +533,7 @@ function openProductForm(id){
       photos: state.photos.slice(), bg: d0.bg || '#f0edff',
       slug: document.getElementById('f-slug').value.trim(), seoTitle: document.getElementById('f-seot').value.trim(),
       seoDesc: document.getElementById('f-seod').value.trim(), featured: document.getElementById('f-feat').checked,
-      variants: state.variants.map(function(v){ return {name:v.name, price:+v.price||0, stock:+v.stock||0}; }),
+      variants: state.variants.map(function(v){ return {name:v.name, price:+v.price||0, stock:+v.stock||0, img: v.img || ''}; }),
       status: d0.status || 'draft' };
   }
   function thumbFor(ph){
@@ -572,8 +572,11 @@ function openProductForm(id){
   function renderVariants(){
     var box = document.getElementById('variants');
     if (!state.variants.length) { box.innerHTML = '<p style="font-size:12px;color:var(--muted)">No variants — one size/colour only. Add sizes like M, L, XL or 250g, 500g, 1kg.</p>'; return; }
+    var camSvg = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.2"/></svg>';
     box.innerHTML = state.variants.map(function(v, i){
       return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">' +
+        '<button type="button" onclick="varPhoto(' + i + ')" title="Variant photo — click to upload" style="width:40px;height:40px;flex:0 0 40px;border-radius:9px;border:1.5px dashed var(--brand-line);background:' + (v.img ? 'none' : 'var(--brand-soft)') + ';cursor:pointer;overflow:hidden;padding:0;display:flex;align-items:center;justify-content:center;color:var(--brand)">' +
+          (v.img ? '<img src="' + v.img + '" style="width:100%;height:100%;object-fit:cover" alt="">' : camSvg) + '</button>' +
         '<input data-vname="' + i + '" value="' + esc(v.name) + '" placeholder="e.g. M" style="flex:1;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px">' +
         '<input data-vprice="' + i + '" type="number" min="0" value="' + v.price + '" placeholder="Tk" style="width:105px;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px">' +
         '<input data-vstock="' + i + '" type="number" min="0" value="' + v.stock + '" placeholder="Stock" style="width:85px;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px">' +
@@ -584,6 +587,16 @@ function openProductForm(id){
     box.querySelectorAll('[data-vstock]').forEach(function(el){ el.addEventListener('input', function(){ state.variants[+el.dataset.vstock].stock = el.value; syncPreview(); }); });
   }
   window.varDel = function(i){ state.variants.splice(i,1); renderVariants(); syncPreview(); };
+  window.varPhoto = function(i){
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = function(){
+      var f = inp.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function(){ state.variants[i].img = r.result; renderVariants(); syncPreview(); };
+      r.readAsDataURL(f);
+    };
+    inp.click();
+  };
   window.varAdd = function(){
     state.variants.push({ name:'', price: document.getElementById('f-price').value || '', stock: document.getElementById('f-stock').value || 0 });
     renderVariants();
@@ -596,7 +609,10 @@ function openProductForm(id){
     var st = d.stock <= 0 ? ['Out of stock','#667085'] : (d.stock <= 3 ? ['Low stock','#d97b2f'] : ['In stock','#12805c']);
     if (d.img && d.img.indexOf('data:') === 0) { /* data url fine */ }
     var vars = d.variants && d.variants.length
-      ? '<div style="display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 2px">' + d.variants.map(function(v){ return '<span style="border:1.5px solid var(--line);border-radius:7px;padding:2px 8px;font-size:11px;font-weight:600;color:#344054">' + esc(v.name || '—') + ' · ' + fmtTk(v.price||0) + '</span>'; }).join('') + '</div>' : '';
+      ? '<div style="display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 2px">' + d.variants.map(function(v){
+          var im = v.img ? '<img src="' + v.img + '" style="width:17px;height:17px;border-radius:4px;object-fit:cover;vertical-align:-4px;margin-right:4px" alt="">' : '';
+          return '<span style="border:1.5px solid var(--line);border-radius:7px;padding:2px 8px;font-size:11px;font-weight:600;color:#344054">' + im + esc(v.name || '—') + ' · ' + fmtTk(v.price||0) + '</span>';
+        }).join('') + '</div>' : '';
     var thumbInner = d.img ? '<img src="' + d.img + '" style="width:100%;height:100%;object-fit:cover" alt="">' : '<span style="font-size:44px">' + d.emoji + '</span>';
     return '<div class="mini-card"><div class="mini-thumb" style="background:' + d.bg + '">' + thumbInner +
       (off ? '<span class="off" style="position:absolute;top:8px;left:8px;background:#e4572e;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:8px">-' + off + '%</span>' : '') +
