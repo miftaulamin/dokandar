@@ -108,12 +108,42 @@
   .backbtn:hover { background: var(--brand-soft); }
   .urlnote { margin-top: 12px; font-size: 11px; color: var(--faint); font-family: Consolas, monospace; }
 
-  @media (max-width: 900px) { .sidebar { width: 208px; flex-basis: 208px; } .search { display: none; } }
+  .hamburger { display: none; width: 38px; height: 38px; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; align-items: center; justify-content: center; color: #344054; flex: 0 0 auto; }
+  .hamburger svg { width: 18px; height: 18px; }
+  .scrim { display: none; }
+  .mobilebar { display: none; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 208px; flex-basis: 208px; }
+  }
+  @media (max-width: 640px) {
+    body { display: block; }
+    .main { padding: 14px 14px 92px; }
+    .hamburger { display: flex; }
+    .toprow { margin-bottom: 14px; }
+    .searchwrap { display: none; }
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 100; transform: translateX(-105%); transition: transform .22s ease; box-shadow: 0 0 40px rgba(16,24,40,.25); }
+    .sidebar.open { transform: translateX(0); }
+    .scrim { display: block; position: fixed; inset: 0; background: rgba(16,24,40,.45); z-index: 99; opacity: 0; pointer-events: none; transition: opacity .22s; }
+    .scrim.show { opacity: 1; pointer-events: auto; }
+    .navitem { padding: 11px 10px; font-size: 14px; }
+    .cards { grid-template-columns: 1fr; }
+    .hero-card { grid-template-columns: 1fr; padding: 18px; }
+    .hero-thumbs { grid-template-columns: repeat(3, 1fr); }
+    .placeholder { padding: 26px 14px; }
+    .mobilebar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; background: #fff; border-top: 1.5px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; }
+    .mobilebar a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 10px; min-width: 58px; }
+    .mobilebar a svg { width: 20px; height: 20px; }
+    .mobilebar a.active { color: var(--brand); background: var(--brand-soft); }
+    .page-title { font-size: 21px; }
+  }
 </style>
 </head>
 <body>
 
-<aside class="sidebar">
+<div class="scrim" id="scrim" onclick="toggleMenu(false)"></div>
+
+<aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="logo">
       <svg viewBox="0 0 100 100" aria-label="Dokandar logo">
@@ -133,6 +163,9 @@
 
 <main class="main">
   <div class="toprow">
+    <button class="hamburger" id="hamburger" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
     <div class="searchwrap">
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -151,6 +184,8 @@
   <div id="content"></div>
   <div class="urlnote" id="urlnote"></div>
 </main>
+
+<nav class="mobilebar" id="mobilebar"></nav>
 
 <script>
 // ---------- Icons (inline SVG) ----------
@@ -274,6 +309,7 @@ var DESIGN_HERO = { slug:"design", icon:"palette", name:"Design",
 /* ===== Routing (hash = URL) ===== */
 function setActive(id){
   document.querySelectorAll('.navitem').forEach(function(n){ n.classList.toggle('active', n.dataset.id === id); });
+  if (typeof setMobileActive === 'function') setMobileActive(id);
 }
 function showPage(crumb, title, desc, html, activeId){
   document.getElementById('crumb').textContent = crumb;
@@ -339,6 +375,33 @@ function render(){
   showPage('Shop Admin › ' + sel.name, sel.name, sel.desc,
     placeholder(sel.icon, sel.name, 'This screen design comes next — includes:', sel.subs, null, ''), sel.id);
 }
+/* ===== Mobile: drawer + bottom tab bar ===== */
+function toggleMenu(open){
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('scrim').classList.toggle('show', open);
+}
+document.getElementById('hamburger').addEventListener('click', function(){ toggleMenu(true); });
+document.getElementById('sidebar').addEventListener('click', function(e){
+  if (e.target.closest('.navitem')) toggleMenu(false);
+});
+var MOB = [
+  { id:'overview',    icon:'grid',   label:'Home' },
+  { id:'orders',      icon:'cart',   label:'Orders' },
+  { id:'products',    icon:'tag',    label:'Products' },
+  { id:'manage-shop', icon:'store',  label:'Website' },
+  { id:'offers',      icon:'zap',    label:'Offers' },
+];
+var mobEl = document.getElementById('mobilebar');
+MOB.forEach(function(m){
+  var a = document.createElement('a');
+  a.href = '#/' + m.id; a.dataset.id = m.id;
+  a.innerHTML = I[m.icon] + '<span>' + m.label + '</span>';
+  mobEl.appendChild(a);
+});
+function setMobileActive(id){
+  mobEl.querySelectorAll('a').forEach(function(a){ a.classList.toggle('active', a.dataset.id === id); });
+}
+
 window.addEventListener('hashchange', render);
 if (!location.hash) location.hash = '#/overview';
 render();
