@@ -115,6 +115,8 @@
 
   @media (max-width: 900px) {
     .sidebar { width: 208px; flex-basis: 208px; }
+    .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   }
   @media (max-width: 640px) {
     body { display: block; }
@@ -127,7 +129,12 @@
     .scrim { display: block; position: fixed; inset: 0; background: rgba(16,24,40,.45); z-index: 99; opacity: 0; pointer-events: none; transition: opacity .22s; }
     .scrim.show { opacity: 1; pointer-events: auto; }
     .navitem { padding: 11px 10px; font-size: 14px; }
-    .cards { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .card { padding: 13px; }
+    .card h3 { font-size: 13.5px; }
+    .card p { font-size: 11.5px; }
+    .card .cic { width: 34px; height: 34px; margin-bottom: 8px; }
+    .card .cic svg { width: 18px; height: 18px; }
     .hero-card { grid-template-columns: 1fr; padding: 18px; }
     .hero-thumbs { grid-template-columns: repeat(3, 1fr); }
     .placeholder { padding: 26px 14px; }
