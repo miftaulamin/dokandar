@@ -2,7 +2,16 @@ node_modules/
 dist/
 .next/
 .env*
+!.env.example
 .DS_Store
 *.local
 
 .vercel
+
+# Python / FastAPI
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep

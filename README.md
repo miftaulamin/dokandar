@@ -8,8 +8,9 @@ Monorepo. Each app deploys independently; shared code lives in `packages/`.
 
 | App | Owner | What |
 |---|---|---|
+| `apps/api` | Miftaul | **FastAPI + PostgreSQL backend** (SQLAlchemy, Alembic, psycopg). Products CRUD, uploads, serves the dashboard on the same origin. |
 | `apps/storefront` | Anik | Customer-facing shop — **3 template themes** (Makeup, Gadget, Groceries). One codebase, theme switched by config. The live shop a merchant's customers see. |
-| `apps/merchant-dashboard` | Miftaul | Shop-owner admin panel (HTML/CSS/JS prototype, porting to the real stack next). |
+| `apps/merchant-dashboard` | Miftaul | Shop-owner admin panel (HTML/CSS/JS prototype, now wired to `apps/api`). |
 | `apps/platform-admin` | — (TBD) | Internal SaaS operator panel: stores, subscriptions, support, system health. You-only. |
 | `apps/marketing` | Anik | Public marketing site: pricing, features, blog. |
 | `apps/mobile` | Sajid | Merchant panel mobile app (Capacitor shell of the dashboard). |
@@ -23,7 +24,27 @@ Monorepo. Each app deploys independently; shared code lives in `packages/`.
 | `packages/types` | Shared types: Product, Variant, Order, Store, ThemeConfig… |
 | `packages/config` | Brand: color `#3B1EFF`, fonts (Bricolage Grotesque headings / Plus Jakarta Sans body) |
 
-## Rules
-- Work on branches: `feat/<app>-<thing>`, PR into `main`
-- One app per folder under `apps/` — cross-app changes go through `packages/`
-- Storefront themes differ by config/tokens, never by forked code
+## Local development — API + dashboard
+
+Prereqs: PostgreSQL running on `localhost:5432`, Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+
+```powershell
+# one-time: create role + databases (as the postgres superuser)
+psql -U postgres -c "CREATE ROLE dokandar LOGIN PASSWORD 'your-password';"
+psql -U postgres -c "CREATE DATABASE dokandar OWNER dokandar;"
+# only needed to run the test suite:
+psql -U postgres -c "CREATE DATABASE dokandar_test OWNER dokandar;"
+psql -U postgres -d dokandar_test -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+
+cd apps/api
+Copy-Item .env.example .env        # then put the password into DATABASE_URL
+uv sync                            # installs FastAPI, SQLAlchemy, Alembic, psycopg…
+uv run alembic upgrade head        # create tables
+uv run python scripts/seed.py      # 462 real Keshwood products (--reset to re-seed)
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+- Dashboard: **http://localhost:8000/** (Products page is backed by Postgres)
+- API docs (Swagger): **http://localhost:8000/docs**
+- Tests: `cd apps/api && uv run pytest` (uses the `dokandar_test` database)
+- Service: `uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`
