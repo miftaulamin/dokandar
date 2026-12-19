@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from .config import settings
 from .db import SessionLocal
-from .routers import products, uploads
+from .routers import orders, products, uploads
 
 settings.uploads_dir.mkdir(parents=True, exist_ok=True)
 
@@ -25,6 +25,7 @@ app.add_middleware(
 )
 
 app.include_router(products.router)
+app.include_router(orders.router)
 app.include_router(uploads.router)
 app.mount("/uploads", StaticFiles(directory=str(settings.uploads_dir)), name="uploads")
 

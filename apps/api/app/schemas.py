@@ -102,3 +102,75 @@ class BulkResult(BaseModel):
 class UploadResult(BaseModel):
     url: str
     bytes: int
+
+
+# ===== Orders =====
+
+OrderStatus = Literal["pending", "confirmed", "shipped", "delivered", "cancelled", "returned"]
+
+
+class OrderItemOut(BaseModel):
+    id: int
+    product_id: int | None
+    name: str
+    variant: str
+    image: str
+    price: int
+    qty: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class OrderOut(BaseModel):
+    id: int
+    merchant_id: int
+    order_no: str
+    customer_name: str
+    customer_phone: str
+    customer_address: str
+    city: str
+    note: str
+    status: OrderStatus
+    payment_method: str
+    subtotal: int
+    delivery_fee: int
+    discount: int
+    total: int
+    items: list[OrderItemOut]
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class OrderCounts(BaseModel):
+    all: int = 0
+    pending: int = 0
+    confirmed: int = 0
+    shipped: int = 0
+    delivered: int = 0
+    cancelled: int = 0
+    returned: int = 0
+
+
+class OrderSummary(BaseModel):
+    needs_action: int = 0
+    to_ship: int = 0
+    in_courier: int = 0
+    delivered: int = 0
+    revenue: int = 0
+    cancelled_returned: int = 0
+
+
+class OrderList(BaseModel):
+    items: list[OrderOut]
+    total: int
+    page: int
+    per: int
+    pages: int
+    counts: OrderCounts
+    summary: OrderSummary
+
+
+class OrderStatusUpdate(BaseModel):
+    status: OrderStatus

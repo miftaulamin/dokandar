@@ -40,11 +40,13 @@ cd apps/api
 Copy-Item .env.example .env        # then put the password into DATABASE_URL
 uv sync                            # installs FastAPI, SQLAlchemy, Alembic, psycopg…
 uv run alembic upgrade head        # create tables
-uv run python scripts/seed.py      # 462 real Keshwood products (--reset to re-seed)
+uv run python scripts/seed.py         # 462 real Keshwood products (--reset to re-seed)
+uv run python scripts/seed_orders.py  # 140 demo COD orders (--reset to re-seed)
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-- Dashboard: **http://localhost:8000/** (Products page is backed by Postgres)
+- Dashboard: **http://localhost:8000/** (Products and Orders pages are backed by Postgres)
+- APIs: `/api/products` (CRUD, bulk, status, uploads) and `/api/orders` (list with status tabs/counts/summary, detail, status update)
 - API docs (Swagger): **http://localhost:8000/docs**
 - Tests: `cd apps/api && uv run pytest` (uses the `dokandar_test` database)
 - Service: `uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`
