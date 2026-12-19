@@ -1710,7 +1710,7 @@ function loadStockView(){
   var params = new URLSearchParams();
   params.set('q', sState.q || '');
   params.set('category', sState.cat || 'All');
-  params.set('status', sState.status || 'all');
+  params.set('status', sState.status === 'in_stock' ? 'in' : (sState.status || 'all'));
   params.set('sort', sState.sort || 'priority');
   params.set('page', String(sState.page || 1));
   params.set('per', String(sState.per || 10));
