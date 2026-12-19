@@ -244,11 +244,11 @@
   .od-step.bad .dot { background:#b42318; border-color:#b42318; color:#fff; }
   .od-step.bad:before { background:#f0c9c4; }
   .od-step.bad { color:#b42318; }
-  .od-events { flex:0 1 280px; border-left:1.5px solid var(--line); padding-left:16px; padding-right:4px; min-width:190px; max-height:196px; overflow-y:auto; }
+  .od-events { flex:0 1 300px; border-left:1.5px solid var(--line); padding-left:16px; min-width:200px; }
   .od-events h4 { font-size:10px; font-weight:800; letter-spacing:.5px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; }
-  .od-event { display:flex; justify-content:space-between; gap:10px; font-size:11.5px; padding:3px 0; color:#344054; }
-  .od-event b { font-weight:700; color:#101828; }
-  .od-event span { color:var(--faint); white-space:nowrap; }
+  .od-event { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:11.5px; padding:2.5px 0; color:#344054; white-space:nowrap; }
+  .od-event b { font-weight:700; color:#101828; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .od-event span { color:var(--faint); flex:0 0 auto; }
   .od-cols { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:16px; align-items:start; }
   .od-col > .od-card:last-child { margin-bottom:0; }
   .od-line { display:flex; gap:10px; align-items:flex-start; padding:11px 0; border-bottom:1px solid #eef1f6; }
@@ -1375,8 +1375,9 @@ function odStepper(o){
   html += '</div>';
   return html;
 }
+var OD_STATUS_EVENT_LABELS = ['Order placed', 'Order confirmed', 'Marked as shipped', 'Delivered — COD collected', 'Order cancelled', 'Parcel returned'];
 function odEventsHtml(o){
-  var evs = (o.events || []).slice().reverse();
+  var evs = (o.events || []).filter(function(e){ return OD_STATUS_EVENT_LABELS.indexOf(e.label) > -1; }).slice().reverse();
   if (!evs.length) evs = [{ label: 'Order placed', at: o.created_at }];
   return evs.map(function(e){
     return '<div class="od-event"><b>' + escH(e.label) + '</b><span>' + fmtOrderDateTime(e.at).replace(', ', ' · ') + '</span></div>';
@@ -1478,7 +1479,7 @@ function renderOrderDetailView(o, keepScroll){
       '<div class="od-note-label"><span>Customer note</span><span>From checkout</span></div>' +
       '<div class="od-muted-box" style="margin-bottom:12px">' + (o.note ? escH(o.note) : 'No note was recorded on this order.') + '</div>' +
       '<div style="font-size:12px;font-weight:700;color:#344054;margin-bottom:3px">Your note on this order</div>' +
-      '<p style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:7px">A private memo for you. Each save is added to the recorded events.</p>' +
+      '<p style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:7px">A private memo for you — customers never see this.</p>' +
       '<textarea id="od-mnote" rows="3" placeholder="Called, paying tomorrow. Porter knows the gate." style="width:100%;border:1.5px solid var(--line);border-radius:9px;padding:9px 11px;font:inherit;font-size:13px;color:var(--ink);resize:vertical">' + escH(o.merchant_note || '') + '</textarea>' +
       '<button type="button" class="pbtn" style="flex:0 0 auto;padding:8px 16px;margin-top:8px" onclick="saveOrderNote(' + o.id + ')">Save note</button>' +
     '</div>';

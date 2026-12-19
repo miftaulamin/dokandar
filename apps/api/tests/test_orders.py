@@ -129,18 +129,16 @@ def test_order_payment_note_delivery_and_events(client):
     assert r.json()["status"] == "confirmed"
     assert [e["label"] for e in r.json()["events"]] == ["Order confirmed"]
 
+    # Non-status changes (payment, note, delivery) must NOT pollute the status event log.
     r = client.post(f"/api/orders/{oid}/payment", json={"amount": 400, "note": "bKash"})
     assert r.status_code == 200
     assert r.json()["paid_amount"] == 400
-    assert r.json()["events"][-1]["label"] == "Payment received — Tk 400 (bKash)"
+    assert [e["label"] for e in r.json()["events"]] == ["Order confirmed"]
     assert client.post(f"/api/orders/{oid}/payment", json={"amount": 0}).status_code == 422
 
     r = client.patch(f"/api/orders/{oid}/note", json={"merchant_note": "Call before delivery"})
     assert r.json()["merchant_note"] == "Call before delivery"
-    events_after_note = len(r.json()["events"])
-    assert r.json()["events"][-1]["label"] == "Internal note updated"
-    r = client.patch(f"/api/orders/{oid}/note", json={"merchant_note": "Call before delivery"})
-    assert len(r.json()["events"]) == events_after_note  # unchanged note adds no event
+    assert [e["label"] for e in r.json()["events"]] == ["Order confirmed"]
 
     r = client.put(
         f"/api/orders/{oid}/delivery",
@@ -156,7 +154,7 @@ def test_order_payment_note_delivery_and_events(client):
     assert body["customer_name"] == "New Name"
     assert body["delivery_fee"] == 60
     assert body["total"] == 1060
-    assert body["events"][-1]["label"] == "Delivery details updated"
+    assert [e["label"] for e in body["events"]] == ["Order confirmed"]
     assert (
         client.put(
             f"/api/orders/{oid}/delivery",
@@ -178,7 +176,7 @@ def test_order_items_edit_add_and_remove(client):
     r = client.patch(f"/api/orders/{oid}/items/{item_id}", json={"price": 500, "qty": 2})
     assert r.status_code == 200
     assert r.json()["subtotal"] == 1000 and r.json()["total"] == 1000
-    assert "Line updated" in r.json()["events"][-1]["label"]
+    assert r.json()["events"] == []  # line edits are not order-status events
     assert client.patch(f"/api/orders/{oid}/items/{item_id}", json={"price": 0, "qty": 0}).status_code == 422
     assert client.patch("/api/orders/999999/items/1", json={"price": 10, "qty": 1}).status_code == 404
 
@@ -191,13 +189,13 @@ def test_order_items_edit_add_and_remove(client):
     assert body["subtotal"] == 1500 and body["total"] == 1500
     added = body["items"][-1]
     assert added["name"] == "Sandalwood Brush" and added["price"] == 250 and added["qty"] == 2
-    assert "Added" in body["events"][-1]["label"]
+    assert body["events"] == []
     assert client.post(f"/api/orders/{oid}/items", json={"product_id": 999999, "qty": 1}).status_code == 404
 
     r = client.delete(f"/api/orders/{oid}/items/{added['id']}")
     body = r.json()
     assert len(body["items"]) == 1 and body["subtotal"] == 1000
-    assert body["events"][-1]["label"] == "Removed — Sandalwood Brush"
+    assert body["events"] == []
     assert client.delete(f"/api/orders/{oid}/items/{added['id']}").status_code == 404
 
 

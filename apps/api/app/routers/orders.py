@@ -179,10 +179,6 @@ def record_order_payment(
 ):
     order = _get_or_404(db, order_id, merchant_id)
     order.paid_amount = int(order.paid_amount or 0) + payload.amount
-    label = f"Payment received — Tk {payload.amount:,}"
-    if payload.note:
-        label += f" ({payload.note})"
-    _add_event(order, label)
     db.commit()
     return _get_or_404(db, order_id, merchant_id)
 
@@ -201,7 +197,6 @@ def update_order_delivery(
     order.city = payload.city
     order.delivery_fee = payload.delivery_fee
     _recalc(order)
-    _add_event(order, "Delivery details updated")
     db.commit()
     return _get_or_404(db, order_id, merchant_id)
 
@@ -217,7 +212,6 @@ def update_order_note(
     note = payload.merchant_note.strip()
     if note != (order.merchant_note or ""):
         order.merchant_note = note
-        _add_event(order, "Internal note updated" if note else "Internal note cleared")
         db.commit()
     return _get_or_404(db, order_id, merchant_id)
 
@@ -235,7 +229,6 @@ def update_order_item(
     item.price = payload.price
     item.qty = payload.qty
     _recalc(order)
-    _add_event(order, f"Line updated — {item.name} × {item.qty} @ Tk {item.price:,}")
     db.commit()
     return _get_or_404(db, order_id, merchant_id)
 
@@ -249,10 +242,8 @@ def delete_order_item(
 ):
     order = _get_or_404(db, order_id, merchant_id)
     item = _get_item(order, item_id)
-    name = item.name
     order.items.remove(item)
     _recalc(order)
-    _add_event(order, f"Removed — {name}")
     db.commit()
     return _get_or_404(db, order_id, merchant_id)
 
@@ -278,6 +269,5 @@ def add_order_item(
         )
     )
     _recalc(order)
-    _add_event(order, f"Added — {product.name} × {payload.qty}")
     db.commit()
     return _get_or_404(db, order_id, merchant_id)
