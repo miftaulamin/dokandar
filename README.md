@@ -42,11 +42,12 @@ uv sync                            # installs FastAPI, SQLAlchemy, Alembic, psyc
 uv run alembic upgrade head        # create tables
 uv run python scripts/seed.py         # 462 real Keshwood products (--reset to re-seed)
 uv run python scripts/seed_orders.py  # 140 demo COD orders (--reset to re-seed)
+uv run python scripts/seed_stock.py   # 18 demo stock movements (--reset to re-seed)
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-- Dashboard: **http://localhost:8000/** (Products and Orders pages are backed by Postgres)
-- APIs: `/api/products` (CRUD, bulk, status, uploads) and `/api/orders` (list with tabs/counts/summary, detail, status, payment, delivery edit, internal note, line-item edit/add/remove, event log)
+- Dashboard: **http://localhost:8000/** (Products, Orders, Order detail and Stock pages are backed by Postgres)
+- APIs: `/api/products` (CRUD, bulk, status, uploads), `/api/orders` (list with tabs/counts/summary, detail, status, payment, delivery edit, internal note, line-item edit/add/remove, status event log) and `/api/stock` (stock list with restock tabs/counts/summary, adjust stock, movement history)
 - Order detail page: **http://localhost:8000/#/orders/&lt;id&gt;** (or click any row in Orders)
 - API docs (Swagger): **http://localhost:8000/docs**
 - Tests: `cd apps/api && uv run pytest` (uses the `dokandar_test` database)

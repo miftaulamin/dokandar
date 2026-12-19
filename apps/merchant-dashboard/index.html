@@ -309,6 +309,26 @@
   .od-note-label { display:flex; justify-content:space-between; align-items:center; font-size:10px; font-weight:800; letter-spacing:.4px; color:var(--muted); margin-bottom:5px; text-transform:uppercase; }
   .od-empty { text-align:center; padding:30px 16px; color:var(--muted); font-size:13px; }
   .otable tbody tr:hover td { background:#fafaff; }
+
+  /* ===== Stock page ===== */
+  .ostat.red .oval { color:#b42318; }
+  .schip { font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:9px; white-space:nowrap; display:inline-block; }
+  .schip.in { background:#e6f4ea; color:#137333; } .schip.low { background:#fef3e2; color:#b54708; } .schip.out { background:#fee4e2; color:#b42318; }
+  .stk-qty { font-weight:800; font-size:14px; color:#101828; white-space:nowrap; }
+  .stk-edit { display:flex; align-items:center; gap:6px; }
+  .stk-edit input { width:74px; border:1.5px solid var(--line); border-radius:8px; padding:5px 8px; font:inherit; font-size:12.5px; font-weight:600; color:var(--ink); background:#fff; }
+  .stk-edit input:focus { outline:0; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); }
+  .stk-edit .mini-act { padding:5px 10px; }
+  .sh-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #eef1f6; }
+  .sh-row:last-child { border-bottom:0; padding-bottom:0; }
+  .sh-row .pthumb { width:32px; height:32px; flex:0 0 32px; border-radius:7px; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; background:#f5f3ff; font-size:15px; }
+  .sh-main { flex:1; min-width:0; }
+  .sh-name { font-size:13px; font-weight:700; color:#101828; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sh-meta { font-size:11.5px; color:var(--muted); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sh-delta { font-size:11.5px; font-weight:800; border-radius:7px; padding:2px 7px; white-space:nowrap; flex:0 0 auto; }
+  .sh-delta.plus { background:#e6f4ea; color:#137333; } .sh-delta.minus { background:#fee4e2; color:#b42318; }
+  .sh-time { font-size:11px; color:var(--faint); white-space:nowrap; flex:0 0 auto; }
+  .stk-history-empty { font-size:12.5px; color:var(--muted); padding:6px 0; }
   .viewtoggle { display:flex; border:1.5px solid var(--line); border-radius:9px; overflow:hidden; background:#fff; }
   .viewtoggle button { border:0; background:#fff; padding:8px 11px; cursor:pointer; color:#667085; display:flex; align-items:center; }
   .viewtoggle button.on { background: var(--brand); color:#fff; }
@@ -375,6 +395,8 @@
     .od-events { flex: 1 1 100%; border-left:0; border-top:1.5px solid var(--line); padding-left:0; padding-top:11px; }
     .od-due { margin-left:auto; }
     #title .ostatus { font-size:10.5px; vertical-align:3px; }
+    .stk-edit input { width:62px; }
+    .sh-time { display: none; }
     .form-grid { grid-template-columns: 1fr; }
     .mini-card { max-width: none; }
     .hero-card { grid-template-columns: 1fr; padding: 18px; }
@@ -629,6 +651,7 @@ function render(){
     renderProductsList(); return;
   }
   if (sel.id === 'orders') { renderOrdersPage(parts[1]); return; }
+  if (sel.id === 'stock') { renderStockPage(); return; }
   showPage('Shop Admin › ' + sel.name, sel.name, sel.desc,
     placeholder(sel.icon, sel.name, 'This screen design comes next — includes:', sel.subs, null, ''), sel.id);
 }
@@ -1666,6 +1689,173 @@ function printOrderReceipt(){
     '</body></html>');
   w.document.close(); w.focus();
   setTimeout(function(){ try { w.print(); } catch (e) {} }, 250);
+}
+
+/* ===== Stock page ===== */
+var sState = { q:'', cat:'All', status:'all', sort:'priority', page:1, per:10, _focus:false, _caret:null };
+var STOCK = [];
+var sMeta = { total:0, pages:1, counts:{}, summary:{}, categories:[] };
+var STOCK_HISTORY = [];
+var _stockReq = 0;
+var _stockKeepY = null;
+
+function stockChip(stock){
+  if (stock <= 0) return ['out', 'Out of stock'];
+  if (stock <= 3) return ['low', 'Low stock'];
+  return ['in', 'In stock'];
+}
+function renderStockPage(){ loadStockView(); }
+function loadStockView(){
+  var req = ++_stockReq;
+  var params = new URLSearchParams();
+  params.set('q', sState.q || '');
+  params.set('category', sState.cat || 'All');
+  params.set('status', sState.status || 'all');
+  params.set('sort', sState.sort || 'priority');
+  params.set('page', String(sState.page || 1));
+  params.set('per', String(sState.per || 10));
+  api('/api/stock?' + params.toString()).then(function(res){
+    if (req !== _stockReq) return;
+    STOCK = res.items || [];
+    sMeta = { total: res.total, pages: res.pages, counts: res.counts || {}, summary: res.summary || {}, categories: res.categories || [] };
+    sState.page = res.page;
+    renderStockView();
+  }).catch(function(err){
+    if (req !== _stockReq) return;
+    STOCK = []; sMeta = { total: 0, pages: 1, counts: {}, summary: {}, categories: [] };
+    showPage('Shop Admin › Stock', 'Stock', 'Track and adjust stock across your catalogue.',
+      '<div class="emptybox"><b>Couldn’t load stock</b>' + escH(err.message || 'API unreachable') + '</div>', 'stock');
+  });
+}
+function stockHistoryHtml(){
+  if (!STOCK_HISTORY.length) return '<div class="stk-history-empty">No stock changes yet — adjustments you make will show up here.</div>';
+  return STOCK_HISTORY.map(function(m){
+    var cls = m.delta > 0 ? 'plus' : 'minus';
+    var sign = m.delta > 0 ? '+' : '−';
+    return '<div class="sh-row">' +
+      '<span class="pthumb"><span>📦</span></span>' +
+      '<div class="sh-main"><div class="sh-name">' + escH(m.product_name) + '</div>' +
+        '<div class="sh-meta">' + m.stock_before + ' → ' + m.stock_after + (m.note ? ' · ' + escH(m.note) : '') + '</div></div>' +
+      '<span class="sh-delta ' + cls + '">' + sign + Math.abs(m.delta) + '</span>' +
+      '<span class="sh-time">' + fmtOrderShortDate(m.created_at) + '</span>' +
+    '</div>';
+  }).join('');
+}
+function loadStockHistory(){
+  api('/api/stock/movements?per=6').then(function(res){
+    STOCK_HISTORY = res.items || [];
+    var box = document.getElementById('stock-history');
+    if (box) box.innerHTML = stockHistoryHtml();
+  }).catch(function(){});
+}
+function stockRow(p){
+  var chip = stockChip(p.stock);
+  var cover = prodCover(p);
+  var dotCol = chip[0] === 'in' ? '#12805c' : chip[0] === 'low' ? '#d97b2f' : '#98a2b3';
+  return '<tr>' +
+    '<td><div style="display:flex;align-items:center;gap:10px">' +
+      '<span class="pthumb" style="background:' + (p.bg || '#f0edff') + '"><span>' + (p.emoji || '🛍️') + '</span>' + (cover ? '<img src="' + imgVariant(cover, 160) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>' +
+      '<div style="min-width:0"><button type="button" class="plink" onclick="openProductForm(' + p.id + ')" title="Edit product">' + escH(p.name) + '</button>' +
+      '<div class="psub">' + escH(p.brand || '—') + (p.category ? ' · ' + escH(p.category) : '') + '</div></div></div></td>' +
+    '<td class="hide-sm" style="color:#475467;font-size:12.5px;white-space:nowrap">' + escH(p.category || '—') + '</td>' +
+    '<td style="white-space:nowrap;color:#344054;font-size:12.5px">' + fmtTk(p.price) + '</td>' +
+    '<td><span class="stk-qty"><span class="stkdot" style="background:' + dotCol + '"></span>' + p.stock + '</span></td>' +
+    '<td><span class="schip ' + chip[0] + '">' + chip[1] + '</span></td>' +
+    '<td><div class="stk-edit"><input type="number" min="0" id="stk-' + p.id + '" value="' + p.stock + '" aria-label="Stock for ' + escH(p.name) + '"><button type="button" class="mini-act" onclick="saveStock(' + p.id + ')">Save</button></div></td>' +
+  '</tr>';
+}
+function renderStockView(){
+  var counts = sMeta.counts || {};
+  var s = sMeta.summary || {};
+  var per = sState.per || 10;
+  var total = sMeta.total || 0;
+  var totalPages = Math.max(1, sMeta.pages || 1);
+  if (sState.page > totalPages) sState.page = totalPages;
+  if (sState.page < 1) sState.page = 1;
+  var start = (sState.page - 1) * per;
+  var filtered = !!(sState.q || sState.cat !== 'All' || sState.status !== 'all');
+  var body;
+  if (!STOCK.length) {
+    body = '<div class="emptybox"><b>No products found</b>' + (filtered ? 'Try a different search, category or tab.' : 'Add a product to start tracking stock.') + '</div>';
+  } else {
+    body = '<div class="ptable-wrap"><table class="ptable"><thead><tr>' +
+      '<th>Product</th><th class="hide-sm">Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Adjust</th></tr></thead><tbody>' +
+      STOCK.map(stockRow).join('') + '</tbody></table></div>';
+  }
+  var pager = '';
+  if (total) {
+    var from = start + 1, to = Math.min(start + per, total);
+    var nums = totalPages > 1 ? pageNums(sState.page, totalPages).map(function(n){
+      return n === '…' ? '<span style="padding:0 2px">…</span>'
+        : '<button type="button" class="pgbtn" style="' + (n === sState.page ? 'background:var(--brand);color:#fff;border-color:var(--brand)' : '') + '" onclick="goStockPage(' + n + ')">' + n + '</button>';
+    }).join('') : '';
+    pager = '<div class="pager">' +
+      '<span style="margin-right:auto">Showing <b>' + from + '–' + to + '</b> of <b>' + total + '</b> product' + (total === 1 ? '' : 's') + '</span>' +
+      '<select class="p-sel" id="sper" title="Rows per page" style="padding:5px 8px;font-size:12px">' + [10, 25, 50].map(function(n){ return '<option value="' + n + '"' + (n === per ? ' selected' : '') + '>' + n + ' / page</option>'; }).join('') + '</select>' +
+      '<button type="button" class="pgbtn" ' + (sState.page <= 1 ? 'disabled ' : '') + 'onclick="goStockPage(' + (sState.page - 1) + ')">← Prev</button>' + nums +
+      '<button type="button" class="pgbtn" ' + (sState.page >= totalPages ? 'disabled ' : '') + 'onclick="goStockPage(' + (sState.page + 1) + ')">Next →</button></div>';
+  }
+  var tabs = '<div class="otabs">' + [['all','All'],['in_stock','In stock'],['low','Low stock'],['out','Out of stock']].map(function(t){
+    return '<button type="button" class="otab' + (sState.status === t[0] ? ' on' : '') + '" onclick="setStockTab(\'' + t[0] + '\')">' + t[1] + ' <span class="cnt">' + (counts[t[0]] || 0) + '</span></button>';
+  }).join('') + '</div>';
+  var stats = '<div class="ostat-grid">' +
+    '<div class="ostat"><div class="olbl">Units on hand</div><div class="oval">' + Number(s.units || 0).toLocaleString('en-IN') + '</div><div class="osub">' + (s.products || 0) + ' products tracked</div></div>' +
+    '<div class="ostat amber"><div class="olbl">Low stock</div><div class="oval">' + (s.low || 0) + '</div><div class="osub">' + (s.low_threshold || 3) + ' or fewer units left</div></div>' +
+    '<div class="ostat red"><div class="olbl">Out of stock</div><div class="oval">' + (s.out || 0) + '</div><div class="osub">Needs restocking</div></div>' +
+    '<div class="ostat green"><div class="olbl">Stock value</div><div class="oval">' + fmtTk(s.value || 0) + '</div><div class="osub">At selling price</div></div>' +
+  '</div>';
+  var cats = ['All'].concat(sMeta.categories || []);
+  var toolbar = '<div class="p-tools">' +
+    '<div class="p-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
+      '<input id="sq" placeholder="Search products, brands, categories…" value="' + escH(sState.q || '') + '"></div>' +
+    '<select class="p-sel" id="scat" title="Category">' + cats.map(function(c){ return '<option value="' + escH(c) + '"' + (c === sState.cat ? ' selected' : '') + '>' + escH(c === 'All' ? 'All categories' : c) + '</option>'; }).join('') + '</select>' +
+    '<select class="p-sel" id="ssort" title="Sort stock">' +
+      [['priority','Needs restock first'],['stock_asc','Stock: low → high'],['stock_desc','Stock: high → low'],['name','Name A–Z'],['value_desc','Stock value: high → low']].map(function(op){ return '<option value="' + op[0] + '"' + (sState.sort === op[0] ? ' selected' : '') + '>' + op[1] + '</option>'; }).join('') +
+    '</select></div>';
+  var history = '<div class="od-card" style="margin-top:16px"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4M12 8v4l3 2"/></svg>Recent stock changes<span class="hright">Latest 6</span></h3><div id="stock-history">' + stockHistoryHtml() + '</div></div>';
+  showPage('Shop Admin › Stock', 'Stock', 'Track and adjust stock across your catalogue — out-of-stock and low-stock items come first.', stats + tabs + toolbar + body + pager + history, 'stock');
+  document.getElementById('sq').addEventListener('input', function(e){
+    sState.q = e.target.value; sState.page = 1; sState._focus = true; sState._caret = e.target.selectionStart;
+    loadStockView();
+  });
+  document.getElementById('scat').addEventListener('change', function(e){ sState.cat = e.target.value; sState.page = 1; loadStockView(); });
+  document.getElementById('ssort').addEventListener('change', function(e){ sState.sort = e.target.value; sState.page = 1; loadStockView(); });
+  var sper = document.getElementById('sper');
+  if (sper) sper.addEventListener('change', function(e){ setStockPer(+e.target.value || 10); });
+  if (sState._focus) {
+    sState._focus = false;
+    var el = document.getElementById('sq');
+    if (el) {
+      el.focus();
+      var pos = sState._caret == null ? el.value.length : Math.min(sState._caret, el.value.length);
+      el.setSelectionRange(pos, pos);
+    }
+    sState._caret = null;
+  }
+  if (_stockKeepY != null) { window.scrollTo(0, _stockKeepY); _stockKeepY = null; }
+  STOCK.forEach(function(p){
+    var inp = document.getElementById('stk-' + p.id);
+    if (inp) inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); saveStock(p.id); } });
+  });
+  loadStockHistory();
+}
+function setStockTab(key){ sState.status = key; sState.page = 1; loadStockView(); }
+function goStockPage(n){ sState.page = n; loadStockView(); }
+function setStockPer(n){ sState.per = n; sState.page = 1; loadStockView(); }
+function saveStock(id){
+  var inp = document.getElementById('stk-' + id); if (!inp) return;
+  var raw = inp.value.trim();
+  if (raw === '' || isNaN(+raw) || +raw % 1 !== 0) { toast('Enter a whole number for stock'); inp.focus(); return; }
+  var n = +raw;
+  if (n < 0) { toast('Stock cannot be negative'); inp.focus(); return; }
+  var p = STOCK.filter(function(x){ return x.id === id; })[0];
+  _stockKeepY = window.scrollY;
+  api('/api/stock/' + id, { method: 'PATCH', body: { stock: n } }).then(function(res){
+    var mv = res.movement;
+    if (mv) toast('“' + mv.product_name + '” stock ' + mv.stock_before + ' → ' + mv.stock_after + ' (' + (mv.delta > 0 ? '+' : '−') + Math.abs(mv.delta) + ') ✓');
+    else toast('Stock unchanged for “' + (p ? p.name : 'product') + '”');
+    loadStockView();
+  }).catch(function(err){ _stockKeepY = null; toast('Couldn’t update stock: ' + err.message); });
 }
 
 /* ===== Mobile: drawer + bottom tab bar ===== */

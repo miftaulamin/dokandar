@@ -226,3 +226,69 @@ class OrderItemUpdateIn(BaseModel):
 class OrderItemAddIn(BaseModel):
     product_id: int
     qty: int = Field(default=1, ge=1, le=10_000)
+
+
+# ===== Stock =====
+
+
+class StockCounts(BaseModel):
+    all: int = 0
+    in_stock: int = 0
+    low: int = 0
+    out: int = 0
+
+
+class StockSummary(BaseModel):
+    products: int = 0
+    units: int = 0
+    low: int = 0
+    out: int = 0
+    value: int = 0
+    low_threshold: int = 3
+
+
+class StockList(BaseModel):
+    items: list[ProductOut]
+    total: int
+    page: int
+    per: int
+    pages: int
+    counts: StockCounts
+    summary: StockSummary
+    categories: list[str]
+
+
+class StockUpdateIn(BaseModel):
+    stock: int = Field(ge=0, le=10_000_000)
+    note: str = Field(default="", max_length=240)
+
+    @field_validator("note", mode="before")
+    @classmethod
+    def _strip_note(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+class StockMovementOut(BaseModel):
+    id: int
+    product_id: int | None
+    product_name: str
+    delta: int
+    stock_before: int
+    stock_after: int
+    note: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class StockUpdateOut(BaseModel):
+    product: ProductOut
+    movement: StockMovementOut | None = None
+
+
+class StockMovementList(BaseModel):
+    items: list[StockMovementOut]
+    total: int
+    page: int
+    per: int
+    pages: int

@@ -142,3 +142,27 @@ class OrderItem(Base):
     qty: Mapped[int] = mapped_column(Integer, server_default="1", default=1)
 
     order: Mapped["Order"] = relationship(back_populates="items")
+
+
+LOW_STOCK_THRESHOLD = 3
+
+
+class StockMovement(Base):
+    __tablename__ = "stock_movements"
+    __table_args__ = (
+        Index("ix_stock_movements_merchant_created", "merchant_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    merchant_id: Mapped[int] = mapped_column(
+        ForeignKey("merchants.id", ondelete="CASCADE"), index=True
+    )
+    product_id: Mapped[int | None] = mapped_column(
+        ForeignKey("products.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    product_name: Mapped[str] = mapped_column(String(200))
+    delta: Mapped[int] = mapped_column(Integer)
+    stock_before: Mapped[int] = mapped_column(Integer)
+    stock_after: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str] = mapped_column(String(240), server_default=text("''"), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
