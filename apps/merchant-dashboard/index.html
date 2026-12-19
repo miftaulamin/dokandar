@@ -160,6 +160,7 @@
   .plink { background:none; border:0; padding:0; font:inherit; font-weight:700; font-size:13px; color:#101828; cursor:pointer; text-align:left; display:block; max-width:330px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .plink:hover { color: var(--brand-dark); text-decoration:underline; }
   .psub { font-size:11px; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:300px; }
+  @media (max-width: 1180px) { .plink, .psub { max-width: 170px; } .ptable th, .ptable td { padding-left: 8px; padding-right: 8px; } }
   .stkdot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align:1px; }
   .tr-sel td { background:#f7f5ff !important; }
   .chip2 { font-size:10.5px; font-weight:700; padding:2.5px 9px; border-radius:9px; }
@@ -167,6 +168,18 @@
   .mini-act { border:1.5px solid var(--line); background:#fff; color:#344054; border-radius:7px; padding:4px 10px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; }
   .mini-act:hover { border-color: var(--brand); color: var(--brand-dark); }
   .mini-act.solid { background: var(--brand); color:#fff; border-color: var(--brand); }
+  .vrow { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  .vphoto { width:40px; height:40px; flex:0 0 40px; border-radius:9px; border:1.5px dashed var(--brand-line); background:var(--brand-soft); cursor:pointer; overflow:hidden; padding:0; display:flex; align-items:center; justify-content:center; color:var(--brand); }
+  .vphoto.has-img { background:none; }
+  .vphoto img { width:100%; height:100%; object-fit:cover; }
+  .vrow input { border:1.5px solid var(--line); border-radius:8px; padding:7px 10px; font:inherit; font-size:13px; color:var(--ink); background:#fff; }
+  .vrow input:focus { outline:0; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); }
+  .vrow .vname { flex:1 1 150px; min-width:0; }
+  .vrow .vprice { width:105px; flex:0 0 105px; }
+  .vrow .vstock { width:85px; flex:0 0 85px; }
+  .vrow .vdel { flex:0 0 auto; padding:6px 10px; }
+  @media (max-width: 520px) { .fg2 { grid-template-columns: 1fr !important; } }
+  .form-side { position:sticky; top:16px; align-self:start; }
   .viewtoggle { display:flex; border:1.5px solid var(--line); border-radius:9px; overflow:hidden; background:#fff; }
   .viewtoggle button { border:0; background:#fff; padding:8px 11px; cursor:pointer; color:#667085; display:flex; align-items:center; }
   .viewtoggle button.on { background: var(--brand); color:#fff; }
@@ -223,6 +236,8 @@
     .ptable th, .ptable td { padding-left: 9px; padding-right: 9px; }
     .plink, .psub { max-width: 170px; }
     .pager { justify-content: flex-start; }
+    .toast { bottom: 86px; }
+    .form-side { position: static; }
     .form-grid { grid-template-columns: 1fr; }
     .mini-card { max-width: none; }
     .hero-card { grid-template-columns: 1fr; padding: 18px; }
@@ -470,7 +485,11 @@ function render(){
       return;
     }
   }
-  if (sel.id === 'products') { renderProductsList(); return; }
+  if (sel.id === 'products') {
+    if (parts[1] === 'new') { openProductForm(null); return; }
+    if (parts[1] === 'edit' && parts[2]) { openProductForm(parseInt(parts[2], 10)); return; }
+    renderProductsList(); return;
+  }
   showPage('Shop Admin › ' + sel.name, sel.name, sel.desc,
     placeholder(sel.icon, sel.name, 'This screen design comes next — includes:', sel.subs, null, ''), sel.id);
 }
@@ -563,6 +582,7 @@ function bulkClear(){ pState.sel = {}; renderProductsListView(); }
 function bulkAction(act){
   var ids = Object.keys(pState.sel).filter(function(k){ return pState.sel[k]; }).map(Number);
   if (!ids.length) return;
+  if (act === 'delete' && !window.confirm('Delete ' + ids.length + ' selected product' + (ids.length > 1 ? 's' : '') + '? This cannot be undone.')) return;
   api('/api/products/bulk', { method: 'POST', body: { action: act, ids: ids } }).then(function(res){
     var n = res.affected || ids.length;
     toast(n + ' product' + (n > 1 ? 's' : '') + (act === 'delete' ? ' deleted' : act === 'publish' ? ' published ✓' : ' moved to draft'));
@@ -679,7 +699,7 @@ function renderProductsListView(){
     '<div class="p-tools">' +
       '<div class="p-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
         '<input id="pq" placeholder="Search products, brands…" value="' + (pState.q || '').replace(/"/g,'&quot;') + '"></div>' +
-      '<select class="p-sel" id="pcat" title="Category">' + cats.map(function(c){ return '<option' + (c === pState.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+      '<select class="p-sel" id="pcat" title="Category">' + cats.map(function(c){ return '<option value="' + escH(c) + '"' + (c === pState.cat ? ' selected' : '') + '>' + escH(c === 'All' ? 'All categories' : c) + '</option>'; }).join('') + '</select>' +
       '<select class="p-sel" id="pstatus" title="Status">' +
         '<option value="all"' + (pState.status === 'all' ? ' selected' : '') + '>All statuses</option>' +
         '<option value="published"' + (pState.status === 'published' ? ' selected' : '') + '>Published</option>' +
@@ -692,6 +712,7 @@ function renderProductsListView(){
     bulk + body + pager, 'products');
   document.getElementById('pq').addEventListener('input', function(e){
     pState.q = e.target.value; pState.page = 1; pState.sel = {}; pState._focusSearch = true;
+    pState._caret = e.target.selectionStart;
     renderProductsList();
   });
   document.getElementById('pcat').addEventListener('change', function(e){ pState.cat = e.target.value; pState.page = 1; pState.sel = {}; renderProductsList(); });
@@ -701,7 +722,12 @@ function renderProductsListView(){
   if (pState._focusSearch) {
     pState._focusSearch = false;
     var el = document.getElementById('pq');
-    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    if (el) {
+      el.focus();
+      var pos = pState._caret == null ? el.value.length : Math.min(pState._caret, el.value.length);
+      el.setSelectionRange(pos, pos);
+    }
+    pState._caret = null;
   }
 }
 function togglePublish(id){
@@ -730,12 +756,22 @@ var PHOTO_PRESETS = [
 ];
 function slugify(s){ return (s||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'product'; }
 function openProductForm(id){
+  var target = id ? ('#/products/edit/' + id) : '#/products/new';
+  if (location.hash !== target) { location.hash = target; return; }
   if (!id) { buildProductForm(null, null); return; }
-  api('/api/products/' + id).then(function(p){ buildProductForm(id, fromApi(p)); })
-    .catch(function(err){ toast('Couldn\u2019t open product: ' + err.message); });
+  var meta = pMeta.categories.length ? Promise.resolve(null) : api('/api/products?per=1');
+  Promise.all([api('/api/products/' + id), meta]).then(function(res){
+    var p = res[0], m = res[1];
+    if (m) pMeta = { total: m.total, pages: m.pages, categories: m.categories || [], brands: m.brands || [] };
+    buildProductForm(id, fromApi(p));
+  }).catch(function(err){
+    toast('Couldn\u2019t open product: ' + err.message);
+    backToProductsList();
+  });
 }
 function buildProductForm(id, p){
   var d0 = p ? JSON.parse(JSON.stringify(p)) : { name:'', bn:'', brand:'', cat:'Face', price:'', compare:'', stock:0, emoji:'🛍️', img:'', desc:'', slug:'', seoTitle:'', seoDesc:'', featured:false, status:'draft', bg:'#f0edff', variants:[], photos:[] };
+  window._formProductName = d0.name || '';
   if (!d0.variants) d0.variants = [];
   if (!d0.photos) d0.photos = [];
   var cats = (pMeta.categories || []).slice().sort();
@@ -812,13 +848,13 @@ function buildProductForm(id, p){
     if (!state.variants.length) { box.innerHTML = '<p style="font-size:12px;color:var(--muted)">No variants — one size/colour only. Add sizes like M, L, XL or 250g, 500g, 1kg.</p>'; return; }
     var camSvg = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.2"/></svg>';
     box.innerHTML = state.variants.map(function(v, i){
-      return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">' +
-        '<button type="button" onclick="varPhoto(' + i + ')" title="Variant photo — click to upload" style="width:40px;height:40px;flex:0 0 40px;border-radius:9px;border:1.5px dashed var(--brand-line);background:' + (v.img ? 'none' : 'var(--brand-soft)') + ';cursor:pointer;overflow:hidden;padding:0;display:flex;align-items:center;justify-content:center;color:var(--brand)">' +
-          (v.img ? '<img src="' + v.img + '" style="width:100%;height:100%;object-fit:cover" alt="">' : camSvg) + '</button>' +
-        '<input data-vname="' + i + '" value="' + esc(v.name) + '" placeholder="e.g. M" style="flex:1;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px">' +
-        '<input data-vprice="' + i + '" type="number" min="0" value="' + v.price + '" placeholder="Tk" style="width:105px;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px">' +
-        '<input data-vstock="' + i + '" type="number" min="0" value="' + v.stock + '" placeholder="Stock" style="width:85px;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px">' +
-        '<button type="button" class="pbtn danger" style="flex:0 0 auto;padding:6px 10px" onclick="varDel(' + i + ')">✕</button></div>';
+      return '<div class="vrow">' +
+        '<button type="button" class="vphoto' + (v.img ? ' has-img' : '') + '" onclick="varPhoto(' + i + ')" title="Variant photo — click to upload">' +
+          (v.img ? '<img src="' + v.img + '" alt="">' : camSvg) + '</button>' +
+        '<input class="vname" data-vname="' + i + '" value="' + esc(v.name) + '" placeholder="e.g. M">' +
+        '<input class="vprice" data-vprice="' + i + '" type="number" min="0" value="' + v.price + '" placeholder="Tk">' +
+        '<input class="vstock" data-vstock="' + i + '" type="number" min="0" value="' + v.stock + '" placeholder="Stock">' +
+        '<button type="button" class="pbtn danger vdel" onclick="varDel(' + i + ')">✕</button></div>';
     }).join('');
     box.querySelectorAll('[data-vname]').forEach(function(el){ el.addEventListener('input', function(){ state.variants[+el.dataset.vname].name = el.value; syncPreview(); }); });
     box.querySelectorAll('[data-vprice]').forEach(function(el){ el.addEventListener('input', function(){ state.variants[+el.dataset.vprice].price = el.value; syncPreview(); }); });
@@ -886,17 +922,17 @@ function buildProductForm(id, p){
     '<div class="form-panel"><h3>Photos</h3>' +
       '<div id="cover" style="height:150px;border:1.5px dashed var(--brand-line);border-radius:12px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden"></div>' +
       '<div id="photos" style="display:flex;gap:9px;flex-wrap:wrap"></div>' +
-      '<p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5">First photo is the cover. Tap <b style="color:#344054">+</b> to upload real photos (demo stores them in-page). Or pick a photo from the Keshwood catalogue:</p>' +
+      '<p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5">First photo is the cover. Tap <b style="color:#344054">+</b> to upload real photos (JPG, PNG, WebP or GIF, up to 8 MB each). Or pick a photo from the Keshwood catalogue:</p>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + PHOTO_PRESETS.map(function(u){ return '<button type="button" onclick="addPresetPhoto(\'' + u + '\')" style="width:42px;height:42px;border-radius:9px;border:1.5px solid var(--line);background:#fff;cursor:pointer;overflow:hidden;padding:0" title="Add Keshwood catalogue photo"><img src="' + imgVariant(u, 160) + '" style="width:100%;height:100%;object-fit:cover" alt=""></button>'; }).join('') + '</div></div>' +
     '<div class="form-panel" style="margin-top:16px"><h3>Basic information</h3>' +
       '<div class="frow2"><label>Product name *</label><input id="f-name" value="' + f('name') + '" placeholder="e.g. Rose Sandalwood Hair Brush"><span class="hint" id="e-name" style="color:#d92d20"></span></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+      '<div class="fg2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
         '<div class="frow2"><label>Bangla name</label><input id="f-bn" value="' + f('bn') + '" placeholder="বাংলা নাম (optional)"></div>' +
         '<div class="frow2"><label>Brand</label><input id="f-brand" value="' + f('brand') + '" placeholder="e.g. Keshwood" list="brandlist"><datalist id="brandlist">' + brands.map(function(b){ return '<option value="' + esc(b) + '">'; }).join('') + '</datalist></div></div>' +
       '<div class="frow2"><label>Category</label><select id="f-cat">' + cats.map(function(c){ return '<option' + (c===d0.cat?' selected':'') + '>' + c + '</option>'; }).join('') + '</select></div>' +
       '<div class="frow2"><label>Description</label><textarea id="f-desc" rows="3" placeholder="Short description customers read on the product page…">' + esc(d0.desc) + '</textarea></div></div>' +
     '<div class="form-panel" style="margin-top:16px"><h3>Price &amp; stock</h3>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+      '<div class="fg2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
         '<div class="frow2"><label>Selling price (Tk) *</label><input id="f-price" type="number" min="0" value="' + f('price') + '" placeholder="850"><span class="hint" id="e-price" style="color:#d92d20"></span></div>' +
         '<div class="frow2"><label>Compare price (Tk)</label><input id="f-compare" type="number" min="0" value="' + f('compare') + '" placeholder="1050"><span class="hint" id="e-compare" style="color:#d92d20"></span><span class="hint">Higher than selling price = shows discount badge</span></div></div>' +
       '<div class="frow2"><label>Total stock quantity</label><input id="f-stock" type="number" min="0" value="' + f('stock') + '" style="max-width:170px"><span class="hint">0 = Out of stock on storefront · 3 or less = Low stock badge · Variants below override per-option stock</span></div></div>' +
@@ -914,7 +950,7 @@ function buildProductForm(id, p){
       '<button class="btn-primary" style="background:#12805c" onclick="saveProduct(' + (id||0) + ",'published')\">Publish</button>" +
       (id ? '<button class="pbtn danger" style="flex:0 0 auto" onclick="deleteProduct(' + id + ')">Delete</button>' : '') +
       '<a class="backbtn" style="margin:0" href="#/products">← Back to products</a></div></div>' +
-    '<div><div class="sec-label" style="margin-top:0">STOREFRONT PREVIEW</div><div id="preview"></div>' +
+    '<div class="form-side"><div class="sec-label" style="margin-top:0">STOREFRONT PREVIEW</div><div id="preview"></div>' +
     '<p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5;width:100%">Live preview — matches Anik\'s storefront card (price, discount badge, stock state, variant chips).</p></div></div>', 'products');
 
   window.addPresetPhoto = function(u){ state.photos.push(u.indexOf('http') === 0 ? u : 'emoji:' + u); renderPhotos(); syncPreview(); };
@@ -924,7 +960,11 @@ function buildProductForm(id, p){
     document.getElementById(k).addEventListener('input', function(){ syncPreview(); if (k==='f-price'||k==='f-compare') markErrs(); });
   });
   document.getElementById('f-feat').addEventListener('change', syncPreview);
-  renderPhotos(); renderVariants(); syncPreview(); markErrs();
+  renderPhotos(); renderVariants(); syncPreview();
+}
+function backToProductsList(){
+  if (location.hash === '#/products') renderProductsList();
+  else location.hash = '#/products';
 }
 function saveProduct(id, status){
   var d = window._readForm();
@@ -938,15 +978,16 @@ function saveProduct(id, status){
   req.then(function(saved){
     toast(id ? ('“' + saved.name + '” updated ✓') : ('“' + saved.name + '” ' + (status === 'published' ? 'published ✓' : 'saved as draft')));
     if (!id) pState.page = 1;
-    location.hash = '#/products';
-    renderProductsList();
+    backToProductsList();
   }).catch(function(err){ toast('Couldn\u2019t save: ' + err.message); });
 }
 function deleteProduct(id){
   var p = PRODUCTS.find(function(x){ return x.id === id; });
+  var nm = (p && p.name) || window._formProductName || 'this product';
+  if (!window.confirm('Delete “' + nm + '”? This cannot be undone.')) return;
   api('/api/products/' + id, { method: 'DELETE' }).then(function(){
-    toast('“' + (p ? p.name : 'Product') + '” deleted');
-    location.hash = '#/products'; renderProductsList();
+    toast('“' + nm + '” deleted');
+    backToProductsList();
   }).catch(function(err){ toast('Couldn\u2019t delete: ' + err.message); });
 }
 /* ===== Mobile: drawer + bottom tab bar ===== */
