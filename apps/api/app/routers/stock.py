@@ -18,7 +18,7 @@ from ..schemas import (
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 
-SortKey = Literal["priority", "stock_asc", "stock_desc", "name", "value_desc"]
+SortKey = Literal["priority", "stock_asc", "stock_desc", "name", "name_desc", "value_desc", "value_asc"]
 StatusFilter = Literal["all", "in", "low", "out"]
 
 LOW = LOW_STOCK_THRESHOLD
@@ -106,7 +106,9 @@ def list_stock(
         "stock_asc": (Product.stock.asc(), Product.id.desc()),
         "stock_desc": (Product.stock.desc(), Product.id.desc()),
         "name": (func.lower(Product.name).asc(), Product.id.desc()),
+        "name_desc": (func.lower(Product.name).desc(), Product.id.desc()),
         "value_desc": ((Product.price * Product.stock).desc(), Product.id.desc()),
+        "value_asc": ((Product.price * Product.stock).asc(), Product.id.desc()),
     }
     items = db.scalars(
         select(Product).where(*conds).order_by(*order_map[sort]).offset((page - 1) * per).limit(per)

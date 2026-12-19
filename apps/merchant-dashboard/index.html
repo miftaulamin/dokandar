@@ -119,6 +119,22 @@
   .p-search svg { width:15px; height:15px; color:var(--faint); flex:0 0 15px; }
   .p-search input { border:0; outline:0; flex:1; font:inherit; font-size:13px; min-width:0; background:transparent; }
   .p-sel { border:1.5px solid var(--line); background:#fff; border-radius:9px; padding:8px 10px; font:inherit; font-size:13px; color:#344054; }
+  .dd { position:relative; display:inline-block; }
+  .dd-btn { display:inline-flex; align-items:center; justify-content:space-between; gap:8px; border:1.5px solid var(--line); background:#fff; border-radius:9px; padding:8px 10px; font:inherit; font-size:13px; font-weight:500; color:#344054; cursor:pointer; white-space:nowrap; min-height:35px; }
+  .dd-btn:hover { border-color: var(--brand-line); }
+  .dd.open .dd-btn { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .dd-btn svg { width:13px; height:13px; color:#667085; flex:0 0 13px; transition: transform .15s; }
+  .dd.open .dd-btn svg { transform: rotate(180deg); }
+  .dd-menu { position:absolute; top:calc(100% + 5px); left:0; min-width:100%; width:max-content; max-width:290px; background:#fff; border:1.5px solid var(--line); border-radius:11px; box-shadow: 0 10px 28px rgba(16,24,40,.14); padding:5px; z-index:60; display:none; max-height:290px; overflow-y:auto; }
+  .dd.open .dd-menu { display:block; }
+  .dd.up .dd-menu { top:auto; bottom:calc(100% + 5px); }
+  .dd.right .dd-menu { left:auto; right:0; }
+  .dd-opt { display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; border:0; background:transparent; border-radius:7px; padding:7px 9px; font:inherit; font-size:12.5px; font-weight:500; color:#344054; cursor:pointer; text-align:left; white-space:nowrap; }
+  .dd-opt:hover, .dd-opt:focus { background:var(--brand-soft); color:var(--brand-dark); outline:0; }
+  .dd-opt.on { color:var(--brand-dark); font-weight:700; background:#f4f2ff; }
+  .dd-opt svg { width:13px; height:13px; color: var(--brand); flex:0 0 13px; }
+  .dd-sm .dd-btn { padding:5px 8px; font-size:12px; min-height:29px; border-radius:8px; }
+  .dd-sm .dd-menu { font-size:12px; }
   .btn-primary { background: var(--brand); color:#fff; border:0; border-radius:9px; padding:9px 16px; font-weight:700; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
   .btn-primary:hover { background: var(--brand-dark); }
   .btn-primary svg { width:15px; height:15px; }
@@ -397,6 +413,7 @@
     #title .ostatus { font-size:10.5px; vertical-align:3px; }
     .stk-edit input { width:62px; }
     .sh-time { display: none; }
+    .dd-menu { max-width: 78vw; }
     .form-grid { grid-template-columns: 1fr; }
     .mini-card { max-width: none; }
     .hero-card { grid-template-columns: 1fr; padding: 18px; }
@@ -698,6 +715,60 @@ var PRODUCTS = [];   /* current page of products from GET /api/products */
 var pMeta = { total: 0, pages: 1, categories: [], brands: [] };
 var pState = { q:"", cat:"All", status:"all", view:"table", sort:"default", dir:"asc", page:1, per:10, sel:{}, _focusSearch:false };
 var _listReq = 0;
+
+/* ===== Custom dropdown (replaces native select popups) ===== */
+var DD_CB = {};
+var DD_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+var DD_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+function ddHtml(id, value, options, cls, cb){
+  DD_CB[id] = cb || null;
+  var cur = null;
+  options.forEach(function(o){ if (o[0] === value) cur = o; });
+  if (!cur) cur = options[0] || [value, value];
+  return '<div class="dd' + (cls ? ' ' + cls : '') + '" id="dd-' + id + '" data-value="' + escH(cur[0]) + '">' +
+    '<button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" onclick="toggleDD(\'' + id + '\')"><span>' + escH(cur[1]) + '</span>' + DD_CHEV + '</button>' +
+    '<div class="dd-menu" role="listbox">' + options.map(function(o){
+      return '<button type="button" class="dd-opt' + (o[0] === cur[0] ? ' on' : '') + '" role="option" data-val="' + escH(o[0]) + '" onclick="pickDD(\'' + id + '\', this.dataset.val)">' + escH(o[1]) + DD_CHECK + '</button>';
+    }).join('') + '</div></div>';
+}
+function closeAllDD(){
+  document.querySelectorAll('.dd.open').forEach(function(d){
+    d.classList.remove('open', 'up', 'right');
+    var b = d.querySelector('.dd-btn'); if (b) b.setAttribute('aria-expanded', 'false');
+  });
+}
+function toggleDD(id){
+  var dd = document.getElementById('dd-' + id); if (!dd) return;
+  var wasOpen = dd.classList.contains('open');
+  closeAllDD();
+  if (!wasOpen) {
+    dd.classList.add('open');
+    var b = dd.querySelector('.dd-btn'); if (b) b.setAttribute('aria-expanded', 'true');
+    var menu = dd.querySelector('.dd-menu');
+    var r = dd.getBoundingClientRect();
+    if (menu) {
+      var mr = menu.getBoundingClientRect();
+      if (r.bottom + mr.height + 10 > window.innerHeight && r.top > mr.height + 10) dd.classList.add('up');
+      if (mr.right > window.innerWidth - 8) dd.classList.add('right');
+    }
+  }
+}
+function pickDD(id, val){
+  var dd = document.getElementById('dd-' + id);
+  if (dd) {
+    dd.dataset.value = val;
+    dd.querySelectorAll('.dd-opt').forEach(function(o){
+      var on = o.dataset.val === val;
+      o.classList.toggle('on', on);
+      if (on) { var sp = dd.querySelector('.dd-btn span'); if (sp) sp.textContent = o.textContent; }
+    });
+  }
+  closeAllDD();
+  var cb = DD_CB[id];
+  if (cb) cb(val);
+}
+document.addEventListener('click', function(e){ if (!e.target.closest('.dd')) closeAllDD(); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeAllDD(); });
 function fmtTk(n){ return 'Tk ' + Number(n||0).toLocaleString('en-IN'); }
 function stockOf(p){ return p.stock <= 0 ? ['out','Out of stock'] : (p.stock <= 3 ? ['low','Low stock'] : ['in','In stock']); }
 function toast(msg){
@@ -852,7 +923,7 @@ function renderProductsListView(){
     }).join('') : '';
     pager = '<div class="pager">' +
       '<span style="margin-right:auto">Showing <b>' + from + '–' + to + '</b> of <b>' + total + '</b> product' + (total === 1 ? '' : 's') + '</span>' +
-      '<select class="p-sel" id="pper" title="Rows per page" style="padding:5px 8px;font-size:12px">' + [10, 25, 50, 100].map(function(n){ return '<option value="' + n + '"' + (n === per ? ' selected' : '') + '>' + n + ' / page</option>'; }).join('') + '</select>' +
+      ddHtml('pper', String(per), [10, 25, 50, 100].map(function(n){ return [String(n), n + ' / page']; }), 'dd-sm', function(v){ setPer(+v || 10); }) +
       '<button type="button" class="pgbtn" ' + (pState.page <= 1 ? 'disabled ' : '') + 'onclick="goPage(' + (pState.page - 1) + ')">← Prev</button>' + nums +
       '<button type="button" class="pgbtn" ' + (pState.page >= totalPages ? 'disabled ' : '') + 'onclick="goPage(' + (pState.page + 1) + ')">Next →</button></div>';
   }
@@ -861,11 +932,8 @@ function renderProductsListView(){
     '<div class="p-tools">' +
       '<div class="p-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
         '<input id="pq" placeholder="Search products, brands…" value="' + (pState.q || '').replace(/"/g,'&quot;') + '"></div>' +
-      '<select class="p-sel" id="pcat" title="Category">' + cats.map(function(c){ return '<option value="' + escH(c) + '"' + (c === pState.cat ? ' selected' : '') + '>' + escH(c === 'All' ? 'All categories' : c) + '</option>'; }).join('') + '</select>' +
-      '<select class="p-sel" id="pstatus" title="Status">' +
-        '<option value="all"' + (pState.status === 'all' ? ' selected' : '') + '>All statuses</option>' +
-        '<option value="published"' + (pState.status === 'published' ? ' selected' : '') + '>Published</option>' +
-        '<option value="draft"' + (pState.status === 'draft' ? ' selected' : '') + '>Draft</option></select>' +
+      ddHtml('pcat', pState.cat, cats.map(function(c){ return [c, c === 'All' ? 'All categories' : c]; }), '', function(v){ pState.cat = v; pState.page = 1; pState.sel = {}; renderProductsList(); }) +
+      ddHtml('pstatus', pState.status, [['all','All statuses'],['published','Published'],['draft','Draft']], '', function(v){ pState.status = v; pState.page = 1; pState.sel = {}; renderProductsList(); }) +
       '<div class="viewtoggle" title="View mode">' +
         '<button type="button" class="' + (view === 'table' ? 'on' : '') + '" onclick="setView(\'table\')" title="Compact list (default)" aria-label="List view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
         '<button type="button" class="' + (view === 'grid' ? 'on' : '') + '" onclick="setView(\'grid\')" title="Card grid" aria-label="Grid view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>' +
@@ -877,10 +945,6 @@ function renderProductsListView(){
     pState._caret = e.target.selectionStart;
     renderProductsList();
   });
-  document.getElementById('pcat').addEventListener('change', function(e){ pState.cat = e.target.value; pState.page = 1; pState.sel = {}; renderProductsList(); });
-  document.getElementById('pstatus').addEventListener('change', function(e){ pState.status = e.target.value; pState.page = 1; pState.sel = {}; renderProductsList(); });
-  var pper = document.getElementById('pper');
-  if (pper) pper.addEventListener('change', function(e){ setPer(+e.target.value || 10); });
   if (pState._focusSearch) {
     pState._focusSearch = false;
     var el = document.getElementById('pq');
@@ -1272,7 +1336,7 @@ function renderOrdersListView(){
     }).join('') : '';
     pager = '<div class="pager">' +
       '<span style="margin-right:auto">Showing <b>' + from + '–' + to + '</b> of <b>' + total + '</b> order' + (total === 1 ? '' : 's') + '</span>' +
-      '<select class="p-sel" id="oper" title="Rows per page" style="padding:5px 8px;font-size:12px">' + [10, 25, 50].map(function(n){ return '<option value="' + n + '"' + (n === per ? ' selected' : '') + '>' + n + ' / page</option>'; }).join('') + '</select>' +
+      ddHtml('oper', String(per), [10, 25, 50].map(function(n){ return [String(n), n + ' / page']; }), 'dd-sm', function(v){ setOrdersPer(+v || 10); }) +
       '<button type="button" class="pgbtn" ' + (oState.page <= 1 ? 'disabled ' : '') + 'onclick="goOrderPage(' + (oState.page - 1) + ')">← Prev</button>' + nums +
       '<button type="button" class="pgbtn" ' + (oState.page >= totalPages ? 'disabled ' : '') + 'onclick="goOrderPage(' + (oState.page + 1) + ')">Next →</button></div>';
   }
@@ -1289,17 +1353,13 @@ function renderOrdersListView(){
   var toolbar = '<div class="p-tools">' +
     '<div class="p-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
       '<input id="oq" placeholder="Search order #, customer name or phone…" value="' + escH(oState.q || '') + '"></div>' +
-    '<select class="p-sel" id="osort" title="Sort orders">' +
-      [['newest','Newest first'],['oldest','Oldest first'],['total_desc','Total: high → low'],['total_asc','Total: low → high']].map(function(op){ return '<option value="' + op[0] + '"' + (oState.sort === op[0] ? ' selected' : '') + '>' + op[1] + '</option>'; }).join('') +
-    '</select></div>';
+    ddHtml('osort', oState.sort, [['newest','Newest first'],['oldest','Oldest first'],['total_desc','Total: high → low'],['total_asc','Total: low → high']], '', function(v){ oState.sort = v; oState.page = 1; loadOrdersView(); }) +
+    '</div>';
   showPage('Shop Admin › Orders', 'Orders', 'Every order in one pipeline — confirm, pack, ship and deliver COD parcels.', stats + tabs + toolbar + body + pager, 'orders');
   document.getElementById('oq').addEventListener('input', function(e){
     oState.q = e.target.value; oState.page = 1; oState._focus = true; oState._caret = e.target.selectionStart;
     loadOrdersView();
   });
-  document.getElementById('osort').addEventListener('change', function(e){ oState.sort = e.target.value; oState.page = 1; loadOrdersView(); });
-  var oper = document.getElementById('oper');
-  if (oper) oper.addEventListener('change', function(e){ setOrdersPer(+e.target.value || 10); });
   if (oState._focus) {
     oState._focus = false;
     var el = document.getElementById('oq');
@@ -1319,6 +1379,7 @@ function setOrdersPer(n){ oState.per = n; oState.page = 1; loadOrdersView(); }
 var _od = null;
 var _odZone = 'Dhaka';
 var _odPickTimer = null;
+var _odStatusPick = null;
 var OD_ICONS = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
@@ -1419,6 +1480,7 @@ function renderOrderDetailPage(id){
   });
 }
 function renderOrderDetailView(o, keepScroll){
+  _odStatusPick = null;
   var sy = keepScroll ? window.scrollY : null;
   var st = ORDER_STATUS[o.status] || { label: o.status, cls: '' };
   var items = o.items || [];
@@ -1507,8 +1569,7 @@ function renderOrderDetailView(o, keepScroll){
       '<button type="button" class="pbtn" style="flex:0 0 auto;padding:8px 16px;margin-top:8px" onclick="saveOrderNote(' + o.id + ')">Save note</button>' +
     '</div>';
 
-  var statusOptions = [['pending','Order placed'],['confirmed','Confirmed'],['shipped','Marked as shipped'],['delivered','Delivered'],['cancelled','Cancelled'],['returned','Returned']]
-    .map(function(op){ return '<option value="' + op[0] + '"' + (op[0] === o.status ? ' selected' : '') + '>' + op[1] + '</option>'; }).join('');
+  var statusDD = ddHtml('od-status', o.status, [['pending','Order placed'],['confirmed','Confirmed'],['shipped','Marked as shipped'],['delivered','Delivered'],['cancelled','Cancelled'],['returned','Returned']], '', function(v){ _odStatusPick = v; });
 
   var html = '<div class="od-topbar">' +
       '<a class="od-backbtn" href="#/orders">' + OD_ICONS.back + 'All orders</a>' +
@@ -1517,7 +1578,7 @@ function renderOrderDetailView(o, keepScroll){
     '<div class="od-card"><div class="od-progress">' +
       '<div class="od-progress-text"><b>' + escH(hint.b) + '</b>' + escH(hint.t) + '</div>' +
       '<div class="od-progress-actions">' +
-        '<select class="p-sel" id="od-status" title="Order status">' + statusOptions + '</select>' +
+        statusDD +
         '<button type="button" class="pbtn" style="flex:0 0 auto;padding:8px 14px" onclick="saveOrderStatus(' + o.id + ')">Save</button>' +
       '</div>' +
       '<div class="od-due"><div class="lbl">Amount due</div><div class="val">' + fmtTk(due) + '</div></div>' +
@@ -1548,8 +1609,8 @@ function renderOrderDetailView(o, keepScroll){
   if (sy != null) window.scrollTo(0, sy);
 }
 function saveOrderStatus(orderId){
-  var sel = document.getElementById('od-status'); if (!sel) return;
-  var next = sel.value;
+  var next = _odStatusPick || (_od ? _od.status : null);
+  if (!next) return;
   if (_od && next === _od.status) { toast('Order is already ' + (ORDER_STATUS[next] ? ORDER_STATUS[next].label : next)); return; }
   api('/api/orders/' + orderId + '/status', { method: 'PATCH', body: { status: next } }).then(function(o){
     _od = o;
@@ -1791,7 +1852,7 @@ function renderStockView(){
     }).join('') : '';
     pager = '<div class="pager">' +
       '<span style="margin-right:auto">Showing <b>' + from + '–' + to + '</b> of <b>' + total + '</b> product' + (total === 1 ? '' : 's') + '</span>' +
-      '<select class="p-sel" id="sper" title="Rows per page" style="padding:5px 8px;font-size:12px">' + [10, 25, 50].map(function(n){ return '<option value="' + n + '"' + (n === per ? ' selected' : '') + '>' + n + ' / page</option>'; }).join('') + '</select>' +
+      ddHtml('sper', String(per), [10, 25, 50].map(function(n){ return [String(n), n + ' / page']; }), 'dd-sm', function(v){ setStockPer(+v || 10); }) +
       '<button type="button" class="pgbtn" ' + (sState.page <= 1 ? 'disabled ' : '') + 'onclick="goStockPage(' + (sState.page - 1) + ')">← Prev</button>' + nums +
       '<button type="button" class="pgbtn" ' + (sState.page >= totalPages ? 'disabled ' : '') + 'onclick="goStockPage(' + (sState.page + 1) + ')">Next →</button></div>';
   }
@@ -1808,20 +1869,15 @@ function renderStockView(){
   var toolbar = '<div class="p-tools">' +
     '<div class="p-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
       '<input id="sq" placeholder="Search products, brands, categories…" value="' + escH(sState.q || '') + '"></div>' +
-    '<select class="p-sel" id="scat" title="Category">' + cats.map(function(c){ return '<option value="' + escH(c) + '"' + (c === sState.cat ? ' selected' : '') + '>' + escH(c === 'All' ? 'All categories' : c) + '</option>'; }).join('') + '</select>' +
-    '<select class="p-sel" id="ssort" title="Sort stock">' +
-      [['priority','Needs restock first'],['stock_asc','Stock: low → high'],['stock_desc','Stock: high → low'],['name','Name A–Z'],['value_desc','Stock value: high → low']].map(function(op){ return '<option value="' + op[0] + '"' + (sState.sort === op[0] ? ' selected' : '') + '>' + op[1] + '</option>'; }).join('') +
-    '</select></div>';
+    ddHtml('scat', sState.cat, cats.map(function(c){ return [c, c === 'All' ? 'All categories' : c]; }), '', function(v){ sState.cat = v; sState.page = 1; loadStockView(); }) +
+    ddHtml('ssort', sState.sort, [['priority','Needs restock first'],['stock_asc','Stock: low → high'],['stock_desc','Stock: high → low'],['value_desc','Stock value: high → low'],['value_asc','Stock value: low → high'],['name','Name: A → Z'],['name_desc','Name: Z → A']], '', function(v){ sState.sort = v; sState.page = 1; loadStockView(); }) +
+    '</div>';
   var history = '<div class="od-card" style="margin-top:16px"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4M12 8v4l3 2"/></svg>Recent stock changes<span class="hright">Latest 6</span></h3><div id="stock-history">' + stockHistoryHtml() + '</div></div>';
   showPage('Shop Admin › Stock', 'Stock', 'Track and adjust stock across your catalogue — out-of-stock and low-stock items come first.', stats + tabs + toolbar + body + pager + history, 'stock');
   document.getElementById('sq').addEventListener('input', function(e){
     sState.q = e.target.value; sState.page = 1; sState._focus = true; sState._caret = e.target.selectionStart;
     loadStockView();
   });
-  document.getElementById('scat').addEventListener('change', function(e){ sState.cat = e.target.value; sState.page = 1; loadStockView(); });
-  document.getElementById('ssort').addEventListener('change', function(e){ sState.sort = e.target.value; sState.page = 1; loadStockView(); });
-  var sper = document.getElementById('sper');
-  if (sper) sper.addEventListener('change', function(e){ setStockPer(+e.target.value || 10); });
   if (sState._focus) {
     sState._focus = false;
     var el = document.getElementById('sq');

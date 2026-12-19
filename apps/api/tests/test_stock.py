@@ -59,6 +59,10 @@ def test_stock_filters_search_and_sort(client):
     assert [i["name"] for i in by_name["items"]] == ["Alpha Brush", "Beta Comb", "Delta Cream", "Gamma Serum"]
     by_value = client.get("/api/stock", params={"sort": "value_desc"}).json()
     assert [i["name"] for i in by_value["items"]] == ["Gamma Serum", "Delta Cream", "Beta Comb", "Alpha Brush"]
+    by_value_asc = client.get("/api/stock", params={"sort": "value_asc"}).json()
+    assert [i["name"] for i in by_value_asc["items"]] == ["Alpha Brush", "Beta Comb", "Delta Cream", "Gamma Serum"]
+    name_desc = client.get("/api/stock", params={"sort": "name_desc"}).json()
+    assert [i["name"] for i in name_desc["items"]] == ["Gamma Serum", "Delta Cream", "Beta Comb", "Alpha Brush"]
 
     paged = client.get("/api/stock", params={"per": 3, "page": 2}).json()
     assert paged["page"] == 2 and len(paged["items"]) == 1 and paged["pages"] == 2
