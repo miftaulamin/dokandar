@@ -845,7 +845,7 @@ function buildProductForm(id, p){
 
   function renderVariants(){
     var box = document.getElementById('variants');
-    if (!state.variants.length) { box.innerHTML = '<p style="font-size:12px;color:var(--muted)">No variants — one size/colour only. Add sizes like M, L, XL or 250g, 500g, 1kg.</p>'; return; }
+    if (!state.variants.length) { box.innerHTML = '<p style="font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:10px">No variants yet — this product is sold as a single size/colour. Add a variant if you offer options like M / L / XL or 250g / 500g.</p>'; return; }
     var camSvg = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.2"/></svg>';
     box.innerHTML = state.variants.map(function(v, i){
       return '<div class="vrow">' +
@@ -938,8 +938,8 @@ function buildProductForm(id, p){
       '<div class="frow2"><label>Total stock quantity</label><input id="f-stock" type="number" min="0" value="' + f('stock') + '" style="max-width:170px"><span class="hint">0 = Out of stock on storefront · 3 or less = Low stock badge · Variants below override per-option stock</span></div></div>' +
     '<div class="form-panel" style="margin-top:16px"><h3>Variants — sizes &amp; colours</h3>' +
       '<div id="variants"></div>' +
-      '<button type="button" class="pbtn" style="flex:0 0 auto" onclick="varAdd()">+ Add variant</button>' +
-      '<p style="font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.5">Each variant (e.g. M / L / XL, 250g / 500g) gets its own price &amp; stock on the storefront.</p></div>' +
+      '<button type="button" class="pbtn" style="flex:0 0 auto;margin-top:2px" onclick="varAdd()">+ Add variant</button>' +
+      '<p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5">Each variant gets its own price &amp; stock (and optional photo) on the storefront.</p></div>' +
     '<div class="form-panel" style="margin-top:16px"><h3>SEO &amp; link</h3>' +
       '<div class="frow2"><label>Page title (SEO)</label><input id="f-seot" value="' + f('seoTitle') + '" placeholder="Defaults to product name"></div>' +
       '<div class="frow2"><label>Meta description</label><textarea id="f-seod" rows="2" placeholder="Shown in Google search results…">' + esc(d0.seoDesc) + '</textarea></div>' +
