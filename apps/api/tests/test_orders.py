@@ -122,6 +122,85 @@ def test_order_detail_and_status_update(client):
     assert client.patch("/api/orders/999999/status", json={"status": "delivered"}).status_code == 404
 
 
+def test_order_payment_note_delivery_and_events(client):
+    oid = make_order("4001", status="pending", total=1000)
+
+    r = client.patch(f"/api/orders/{oid}/status", json={"status": "confirmed"})
+    assert r.json()["status"] == "confirmed"
+    assert [e["label"] for e in r.json()["events"]] == ["Order confirmed"]
+
+    r = client.post(f"/api/orders/{oid}/payment", json={"amount": 400, "note": "bKash"})
+    assert r.status_code == 200
+    assert r.json()["paid_amount"] == 400
+    assert r.json()["events"][-1]["label"] == "Payment received — Tk 400 (bKash)"
+    assert client.post(f"/api/orders/{oid}/payment", json={"amount": 0}).status_code == 422
+
+    r = client.patch(f"/api/orders/{oid}/note", json={"merchant_note": "Call before delivery"})
+    assert r.json()["merchant_note"] == "Call before delivery"
+    events_after_note = len(r.json()["events"])
+    assert r.json()["events"][-1]["label"] == "Internal note updated"
+    r = client.patch(f"/api/orders/{oid}/note", json={"merchant_note": "Call before delivery"})
+    assert len(r.json()["events"]) == events_after_note  # unchanged note adds no event
+
+    r = client.put(
+        f"/api/orders/{oid}/delivery",
+        json={
+            "customer_name": "New Name",
+            "customer_phone": "01700000000",
+            "customer_address": "House 9, Uttara",
+            "city": "Dhaka",
+            "delivery_fee": 60,
+        },
+    )
+    body = r.json()
+    assert body["customer_name"] == "New Name"
+    assert body["delivery_fee"] == 60
+    assert body["total"] == 1060
+    assert body["events"][-1]["label"] == "Delivery details updated"
+    assert (
+        client.put(
+            f"/api/orders/{oid}/delivery",
+            json={"customer_name": "", "customer_phone": "", "delivery_fee": 0},
+        ).status_code
+        == 422
+    )
+
+
+def test_order_items_edit_add_and_remove(client):
+    oid = make_order(
+        "4101",
+        status="pending",
+        total=350,
+        items=[OrderItem(product_id=None, name="Old Item", variant="", image="", price=350, qty=1)],
+    )
+    item_id = client.get(f"/api/orders/{oid}").json()["items"][0]["id"]
+
+    r = client.patch(f"/api/orders/{oid}/items/{item_id}", json={"price": 500, "qty": 2})
+    assert r.status_code == 200
+    assert r.json()["subtotal"] == 1000 and r.json()["total"] == 1000
+    assert "Line updated" in r.json()["events"][-1]["label"]
+    assert client.patch(f"/api/orders/{oid}/items/{item_id}", json={"price": 0, "qty": 0}).status_code == 422
+    assert client.patch("/api/orders/999999/items/1", json={"price": 10, "qty": 1}).status_code == 404
+
+    product = client.post(
+        "/api/products", json={"name": "Sandalwood Brush", "price": 250, "category": "Combs"}
+    ).json()
+    r = client.post(f"/api/orders/{oid}/items", json={"product_id": product["id"], "qty": 2})
+    body = r.json()
+    assert len(body["items"]) == 2
+    assert body["subtotal"] == 1500 and body["total"] == 1500
+    added = body["items"][-1]
+    assert added["name"] == "Sandalwood Brush" and added["price"] == 250 and added["qty"] == 2
+    assert "Added" in body["events"][-1]["label"]
+    assert client.post(f"/api/orders/{oid}/items", json={"product_id": 999999, "qty": 1}).status_code == 404
+
+    r = client.delete(f"/api/orders/{oid}/items/{added['id']}")
+    body = r.json()
+    assert len(body["items"]) == 1 and body["subtotal"] == 1000
+    assert body["events"][-1]["label"] == "Removed — Sandalwood Brush"
+    assert client.delete(f"/api/orders/{oid}/items/{added['id']}").status_code == 404
+
+
 def test_orders_pagination(client):
     for i in range(12):
         make_order(str(3001 + i), status="pending", total=100 + i, minutes_ago=100 - i)

@@ -36,6 +36,8 @@ from app.models import Merchant  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def _schema():
+    # Rebuild the test schema from the models so it always matches the latest migration.
+    Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         if db.get(Merchant, 1) is None:

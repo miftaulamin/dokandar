@@ -114,6 +114,9 @@ class Order(Base):
     delivery_fee: Mapped[int] = mapped_column(Integer, server_default="0", default=0)
     discount: Mapped[int] = mapped_column(Integer, server_default="0", default=0)
     total: Mapped[int] = mapped_column(Integer)
+    paid_amount: Mapped[int] = mapped_column(Integer, server_default="0", default=0)
+    merchant_note: Mapped[str] = mapped_column(Text, server_default=text("''"), default="")
+    events: Mapped[list] = mapped_column(JSONB, server_default=text("'[]'::jsonb"), default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

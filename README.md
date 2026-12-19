@@ -46,7 +46,8 @@ uv run uvicorn app.main:app --reload --port 8000
 ```
 
 - Dashboard: **http://localhost:8000/** (Products and Orders pages are backed by Postgres)
-- APIs: `/api/products` (CRUD, bulk, status, uploads) and `/api/orders` (list with status tabs/counts/summary, detail, status update)
+- APIs: `/api/products` (CRUD, bulk, status, uploads) and `/api/orders` (list with tabs/counts/summary, detail, status, payment, delivery edit, internal note, line-item edit/add/remove, event log)
+- Order detail page: **http://localhost:8000/#/orders/&lt;id&gt;** (or click any row in Orders)
 - API docs (Swagger): **http://localhost:8000/docs**
 - Tests: `cd apps/api && uv run pytest` (uses the `dokandar_test` database)
 - Service: `uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`

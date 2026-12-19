@@ -68,6 +68,38 @@ ADDRESS_TEMPLATES = [
 ]
 
 
+EVENT_LABELS = {
+    "placed": "Order placed",
+    "confirmed": "Order confirmed",
+    "shipped": "Marked as shipped",
+    "delivered": "Delivered — COD collected",
+    "cancelled": "Order cancelled",
+    "returned": "Parcel returned",
+}
+STATUS_PATHS = {
+    "pending": ["placed"],
+    "confirmed": ["placed", "confirmed"],
+    "shipped": ["placed", "confirmed", "shipped"],
+    "delivered": ["placed", "confirmed", "shipped", "delivered"],
+    "cancelled": ["placed", "cancelled"],
+    "returned": ["placed", "confirmed", "shipped", "returned"],
+}
+
+
+def _events_for(status: str, placed_at: datetime, now: datetime) -> list[dict]:
+    steps = STATUS_PATHS[status]
+    span = max(60, int((now - placed_at).total_seconds()))
+    events = []
+    for i, step in enumerate(steps):
+        if i == 0:
+            at = placed_at
+        else:
+            frac = (i / len(steps)) * 0.85 + 0.05
+            at = placed_at + timedelta(seconds=int(span * frac))
+        events.append({"label": EVENT_LABELS[step], "at": at.isoformat()})
+    return events
+
+
 def _status_for(minutes_ago: int, rng: random.Random) -> str:
     if minutes_ago <= 24 * 60:
         return rng.choices(
@@ -173,6 +205,9 @@ def main() -> None:
                 delivery_fee=delivery_fee,
                 discount=discount,
                 total=total,
+                paid_amount=total if status == "delivered" else 0,
+                merchant_note="",
+                events=_events_for(status, placed_at, now),
                 created_at=placed_at,
                 updated_at=placed_at,
                 items=order_items,

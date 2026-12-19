@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -6,10 +7,30 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..db import get_db
 from ..deps import get_merchant_id
-from ..models import ORDER_STATUSES, Order
-from ..schemas import OrderCounts, OrderList, OrderOut, OrderStatusUpdate, OrderSummary
+from ..models import ORDER_STATUSES, Order, OrderItem, Product
+from ..schemas import (
+    OrderCounts,
+    OrderDeliveryIn,
+    OrderItemAddIn,
+    OrderItemUpdateIn,
+    OrderList,
+    OrderNoteIn,
+    OrderOut,
+    OrderPaymentIn,
+    OrderStatusUpdate,
+    OrderSummary,
+)
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
+
+STATUS_EVENT_LABELS = {
+    "pending": "Order placed",
+    "confirmed": "Order confirmed",
+    "shipped": "Marked as shipped",
+    "delivered": "Delivered — COD collected",
+    "cancelled": "Order cancelled",
+    "returned": "Parcel returned",
+}
 
 SortKey = Literal["newest", "oldest", "total_desc", "total_asc"]
 StatusFilter = Literal["all", "pending", "confirmed", "shipped", "delivered", "cancelled", "returned"]
@@ -47,6 +68,24 @@ def _get_or_404(db: Session, order_id: int, merchant_id: int) -> Order:
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found")
     return order
+
+
+def _get_item(order: Order, item_id: int) -> OrderItem:
+    for item in order.items:
+        if item.id == item_id:
+            return item
+    raise HTTPException(status_code=404, detail="Order item not found")
+
+
+def _add_event(order: Order, label: str) -> None:
+    events = list(order.events or [])
+    events.append({"label": label, "at": datetime.now(timezone.utc).isoformat()})
+    order.events = events
+
+
+def _recalc(order: Order) -> None:
+    order.subtotal = sum(int(i.price) * int(i.qty) for i in order.items)
+    order.total = max(0, order.subtotal + int(order.delivery_fee) - int(order.discount))
 
 
 @router.get("", response_model=OrderList)
@@ -124,6 +163,121 @@ def update_order_status(
     merchant_id: int = Depends(get_merchant_id),
 ):
     order = _get_or_404(db, order_id, merchant_id)
-    order.status = payload.status
+    if order.status != payload.status:
+        order.status = payload.status
+        _add_event(order, STATUS_EVENT_LABELS[payload.status])
+        db.commit()
+    return _get_or_404(db, order_id, merchant_id)
+
+
+@router.post("/{order_id}/payment", response_model=OrderOut)
+def record_order_payment(
+    order_id: int,
+    payload: OrderPaymentIn,
+    db: Session = Depends(get_db),
+    merchant_id: int = Depends(get_merchant_id),
+):
+    order = _get_or_404(db, order_id, merchant_id)
+    order.paid_amount = int(order.paid_amount or 0) + payload.amount
+    label = f"Payment received — Tk {payload.amount:,}"
+    if payload.note:
+        label += f" ({payload.note})"
+    _add_event(order, label)
+    db.commit()
+    return _get_or_404(db, order_id, merchant_id)
+
+
+@router.put("/{order_id}/delivery", response_model=OrderOut)
+def update_order_delivery(
+    order_id: int,
+    payload: OrderDeliveryIn,
+    db: Session = Depends(get_db),
+    merchant_id: int = Depends(get_merchant_id),
+):
+    order = _get_or_404(db, order_id, merchant_id)
+    order.customer_name = payload.customer_name
+    order.customer_phone = payload.customer_phone
+    order.customer_address = payload.customer_address
+    order.city = payload.city
+    order.delivery_fee = payload.delivery_fee
+    _recalc(order)
+    _add_event(order, "Delivery details updated")
+    db.commit()
+    return _get_or_404(db, order_id, merchant_id)
+
+
+@router.patch("/{order_id}/note", response_model=OrderOut)
+def update_order_note(
+    order_id: int,
+    payload: OrderNoteIn,
+    db: Session = Depends(get_db),
+    merchant_id: int = Depends(get_merchant_id),
+):
+    order = _get_or_404(db, order_id, merchant_id)
+    note = payload.merchant_note.strip()
+    if note != (order.merchant_note or ""):
+        order.merchant_note = note
+        _add_event(order, "Internal note updated" if note else "Internal note cleared")
+        db.commit()
+    return _get_or_404(db, order_id, merchant_id)
+
+
+@router.patch("/{order_id}/items/{item_id}", response_model=OrderOut)
+def update_order_item(
+    order_id: int,
+    item_id: int,
+    payload: OrderItemUpdateIn,
+    db: Session = Depends(get_db),
+    merchant_id: int = Depends(get_merchant_id),
+):
+    order = _get_or_404(db, order_id, merchant_id)
+    item = _get_item(order, item_id)
+    item.price = payload.price
+    item.qty = payload.qty
+    _recalc(order)
+    _add_event(order, f"Line updated — {item.name} × {item.qty} @ Tk {item.price:,}")
+    db.commit()
+    return _get_or_404(db, order_id, merchant_id)
+
+
+@router.delete("/{order_id}/items/{item_id}", response_model=OrderOut)
+def delete_order_item(
+    order_id: int,
+    item_id: int,
+    db: Session = Depends(get_db),
+    merchant_id: int = Depends(get_merchant_id),
+):
+    order = _get_or_404(db, order_id, merchant_id)
+    item = _get_item(order, item_id)
+    name = item.name
+    order.items.remove(item)
+    _recalc(order)
+    _add_event(order, f"Removed — {name}")
+    db.commit()
+    return _get_or_404(db, order_id, merchant_id)
+
+
+@router.post("/{order_id}/items", response_model=OrderOut)
+def add_order_item(
+    order_id: int,
+    payload: OrderItemAddIn,
+    db: Session = Depends(get_db),
+    merchant_id: int = Depends(get_merchant_id),
+):
+    order = _get_or_404(db, order_id, merchant_id)
+    product = db.execute(
+        select(Product).where(Product.id == payload.product_id, Product.merchant_id == merchant_id)
+    ).scalar_one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    image = product.img or (product.photos[0] if product.photos else "")
+    order.items.append(
+        OrderItem(
+            product_id=product.id, name=product.name, variant="", image=image,
+            price=product.price, qty=payload.qty,
+        )
+    )
+    _recalc(order)
+    _add_event(order, f"Added — {product.name} × {payload.qty}")
     db.commit()
     return _get_or_404(db, order_id, merchant_id)

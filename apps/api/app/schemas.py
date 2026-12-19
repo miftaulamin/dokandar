@@ -121,6 +121,11 @@ class OrderItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class OrderEvent(BaseModel):
+    label: str
+    at: datetime
+
+
 class OrderOut(BaseModel):
     id: int
     merchant_id: int
@@ -136,6 +141,9 @@ class OrderOut(BaseModel):
     delivery_fee: int
     discount: int
     total: int
+    paid_amount: int = 0
+    merchant_note: str = ""
+    events: list[OrderEvent] = Field(default_factory=list)
     items: list[OrderItemOut]
     created_at: datetime
     updated_at: datetime
@@ -174,3 +182,47 @@ class OrderList(BaseModel):
 
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus
+
+
+class OrderPaymentIn(BaseModel):
+    amount: int = Field(ge=1, le=100_000_000)
+    note: str = Field(default="", max_length=200)
+
+    @field_validator("note", mode="before")
+    @classmethod
+    def _strip_note(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+class OrderDeliveryIn(BaseModel):
+    customer_name: str = Field(min_length=1, max_length=120)
+    customer_phone: str = Field(min_length=3, max_length=20)
+    customer_address: str = Field(default="", max_length=1000)
+    city: str = Field(default="", max_length=60)
+    delivery_fee: int = Field(default=0, ge=0, le=100_000)
+
+    @field_validator("customer_name", "customer_phone", "customer_address", "city", mode="before")
+    @classmethod
+    def _strip(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("customer_name")
+    @classmethod
+    def _name_required(cls, v: str) -> str:
+        if not v:
+            raise ValueError("Recipient name is required")
+        return v
+
+
+class OrderNoteIn(BaseModel):
+    merchant_note: str = Field(default="", max_length=1000)
+
+
+class OrderItemUpdateIn(BaseModel):
+    price: int = Field(ge=1, le=100_000_000)
+    qty: int = Field(ge=1, le=10_000)
+
+
+class OrderItemAddIn(BaseModel):
+    product_id: int
+    qty: int = Field(default=1, ge=1, le=10_000)
